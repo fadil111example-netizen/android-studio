@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="btn_doctor">Dokter Proyek</string>
+  <string name="btn_logcat">Logcat (ADB)</string>
+  <string name="btn_web">Web Studio</string>
+  <string name="btn_platform">Platform SDK</string>
+</resources>

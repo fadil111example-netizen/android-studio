@@ -1,0 +1,59 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+  ~  This file is part of AndroidIDE.
+  ~
+  ~  AndroidIDE is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidIDE is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+  <style name="Theme.AndroidIDE.Material3" parent="Theme.Material3.Dark.NoActionBar">
+    <item name="colorPrimary">#6BDBAC</item>
+    <item name="colorOnPrimary">#003826</item>
+    <item name="colorPrimaryContainer">#005138</item>
+    <item name="colorOnPrimaryContainer">#86F8C7</item>
+    <item name="colorSecondary">#B3CCBD</item>
+    <item name="colorOnSecondary">#1F352A</item>
+    <item name="colorSecondaryContainer">#354B40</item>
+    <item name="colorOnSecondaryContainer">#CFE9D9</item>
+    <item name="colorTertiary">#A5CCDF</item>
+    <item name="colorOnTertiary">#073543</item>
+    <item name="colorTertiaryContainer">#244B5B</item>
+    <item name="colorOnTertiaryContainer">#C1E8FB</item>
+    <item name="colorSurface">#0F1511</item>
+    <item name="colorOnSurface">#DFE4DD</item>
+    <item name="colorSurfaceVariant">#404943</item>
+    <item name="colorOnSurfaceVariant">#BFC9C2</item>
+    <item name="colorOutline">#8A938C</item>
+    <item name="android:colorBackground">#0F1511</item>
+    <item name="colorOnBackground">#DFE4DD</item>
+    <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.AcsSmall</item>
+    <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.AcsMedium</item>
+    <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.AcsLarge</item>
+    <item name="android:windowAnimationStyle">@style/Animation.Acs.Activity</item>
+  </style>
+
+  <style name="Theme.AndroidIDE" parent="Theme.AndroidIDE.Styled">
+    <!-- Left drawer. -->
+    <item name="buttonBarButtonStyle">@style/TermuxActivity.Drawer.ButtonBarStyle.Dark</item>
+    <item name="termuxActivityDrawerBackground">@color/black</item>
+    <item name="termuxActivityDrawerImageTint">@color/white</item>
+
+    <!-- Extra keys colors. -->
+    <item name="extraKeysButtonTextColor">@color/white</item>
+    <item name="extraKeysButtonActiveTextColor">@color/red_400</item>
+    <item name="extraKeysButtonBackgroundColor">@color/black</item>
+    <item name="extraKeysButtonActiveBackgroundColor">@color/grey_500</item>
+  </style>
+
+</resources>
