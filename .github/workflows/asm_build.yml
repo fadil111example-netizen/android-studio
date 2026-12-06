@@ -22,7 +22,7 @@ on:
       build_type:
         description: 'Select Build Type'
         required: true
-        default: 'Debug'
+        default: 'Release'
         type: choice
         options:
           - Debug
@@ -47,7 +47,7 @@ jobs:
       - name: Determine build type
         run: |
           SELECTED_TYPE="${{ github.event.inputs.build_type }}"
-          BUILD_TYPE="${SELECTED_TYPE:-Debug}"
+          BUILD_TYPE="${SELECTED_TYPE:-Release}"
           echo "BUILD_TYPE=$BUILD_TYPE" >> "$GITHUB_ENV"
           echo "BUILD_TYPE_LOWER=$(echo "$BUILD_TYPE" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
@@ -76,14 +76,41 @@ jobs:
             ${{ runner.os }}-gradle-v3-
             ${{ runner.os }}-gradle-
 
-      # Tidak memakai keystore developer asli. Build Debug maupun Release
-      # ditandatangani otomatis dengan debug keystore standar Android.
-      # (Tidak ada secret yang dibutuhkan.)
+      # Penandatanganan RILIS memakai keystore milikmu (studio.jks) dari GitHub Secrets:
+      #   KEYSTORE_BASE64    isi studio.jks yang diubah ke base64
+      #   KEYSTORE_PASSWORD  kata sandi keystore
+      #   KEY_ALIAS          alias kunci (mis. android studio)
+      #   KEY_PASSWORD       kata sandi kunci (kosongkan bila sama dengan keystore)
+      # Bila secret belum diisi, build tetap jalan memakai keystore cadangan fork.
       - name: Assemble APK
-        run: ./gradlew assemble${{ env.BUILD_TYPE }} --stacktrace --no-daemon
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studio.jks"
+            export SIGNING_STORE_FILE="$RUNNER_TEMP/studio.jks"
+            export SIGNING_STORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export SIGNING_KEY_ALIAS="$KEY_ALIAS"
+            export SIGNING_KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "Penandatanganan: keystore studio.jks (secret)"
+          else
+            echo "::warning::Secret KEYSTORE_BASE64 belum diisi. Memakai keystore cadangan fork."
+          fi
+          ./gradlew assemble${BUILD_TYPE} --stacktrace --no-daemon
 
       - name: List APK files
         run: find core/app/build/outputs/apk -name "*.apk" -exec ls -la {} \; || true
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n 1)
+          for f in $(find core/app/build/outputs/apk -name "*arm64-v8a*.apk"); do
+            echo "== $f"
+            "$APKSIGNER" verify --print-certs "$f" | grep -E "SHA-256|Signer #1 certificate DN" || true
+          done
 
       # Hanya satu APK: arm64-v8a (cocok untuk hampir semua HP modern)
       - name: Upload APK (arm64-v8a)

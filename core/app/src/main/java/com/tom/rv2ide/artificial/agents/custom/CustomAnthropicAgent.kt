@@ -256,7 +256,7 @@ class CustomAnthropicAgent(private val cfg: CustomProvider) : AIAgent {
       connection.setRequestProperty("anthropic-version", "2023-06-01")
       connection.doOutput = true
       connection.connectTimeout = 30000
-      connection.readTimeout = 30000
+      connection.readTimeout = 180000
       
       val messages = JSONArray()
       val userMessage = JSONObject()

@@ -123,6 +123,27 @@ object CustomProvidersUi {
         }
       }
     })
+    col.addView(Button(context).apply {
+      text = "Tes koneksi (kirim pesan uji)"
+      isAllCaps = false
+      setOnClickListener {
+        val tmp = CustomProvider("tmp", etName.text.toString(), etUrl.text.toString().trim(), etKey.text.toString().trim(), if (rbAnth.isChecked) "anthropic" else "openai", mutableListOf())
+        val model = etModels.text.toString().split(',', '\n').map { it.trim() }.firstOrNull { it.isNotEmpty() }
+        if (tmp.baseUrl.isEmpty() || model == null) {
+          status.text = "Isi Base URL dan minimal satu ID model dulu."
+          return@setOnClickListener
+        }
+        status.text = "Mengirim pesan uji ke $model ..."
+        thread {
+          try {
+            val reply = CustomProviders.testChat(tmp, model)
+            ui.post { status.text = "✓ Berhasil. Balasan model: " + reply.trim().take(120) }
+          } catch (e: Throwable) {
+            ui.post { status.text = "✗ Gagal: ${e.message}" }
+          }
+        }
+      }
+    })
     col.addView(TextView(context).apply { text = "Gaya API"; textSize = 12f; alpha = 0.7f; setPadding(0, dp(context, 8), 0, 0) })
     col.addView(group)
     col.addView(status)

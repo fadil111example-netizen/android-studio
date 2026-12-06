@@ -272,7 +272,7 @@ class OpenRouter : AIAgent {
       connection.setRequestProperty("X-Title", "Android Studio")
       connection.doOutput = true
       connection.connectTimeout = 30000
-      connection.readTimeout = 30000
+      connection.readTimeout = 180000
       
       val messages = JSONArray()
       

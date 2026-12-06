@@ -73,16 +73,18 @@ class BuildVariantsAdapter(
     binding.variantName.apply {
       val viewModel = viewModel
 
+      // release di urutan paling atas, lalu varian lain (debug, dst.)
+      val sortedVariants = variantInfo.buildVariants.sortedWith(compareBy<String>({ !it.contains("release", true) }, { it }))
       setAdapter(
           ArrayAdapter(
               binding.root.context,
               R.layout.support_simple_spinner_dropdown_item,
-              variantInfo.buildVariants,
+              sortedVariants,
           )
       )
 
-      var listSelection = variantInfo.buildVariants.indexOf(variantInfo.selectedVariant)
-      if (listSelection < 0 || listSelection >= variantInfo.buildVariants.size) {
+      var listSelection = sortedVariants.indexOf(variantInfo.selectedVariant)
+      if (listSelection < 0 || listSelection >= sortedVariants.size) {
         listSelection = 0
       }
 

@@ -18,9 +18,13 @@
             android:id="@+id/promptLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="What would you like me to do?"
+            android:hint="Minta saya perbaiki error, tulis kode, atau jelaskan proyek ..."
             android:layout_marginBottom="16dp"
             app:startIconDrawable="@drawable/ic_ai"
+            app:boxCornerRadiusBottomEnd="22dp"
+            app:boxCornerRadiusBottomStart="22dp"
+            app:boxCornerRadiusTopEnd="22dp"
+            app:boxCornerRadiusTopStart="22dp"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -47,6 +51,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:text="Clear"
+                app:cornerRadius="22dp"
                 app:icon="@drawable/ic_clear"
                 style="@style/Widget.Material3.Button.OutlinedButton" />
 
@@ -55,6 +60,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Send"
+                app:cornerRadius="22dp"
                 app:icon="@drawable/ic_send" />
 
         </LinearLayout>
@@ -84,7 +90,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingVertical="12dp"
+                android:background="@drawable/bg_chat_card"
+                android:padding="16dp"
                 android:layout_marginBottom="8dp">
 
                 <LinearLayout
@@ -98,8 +105,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Status"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+                        android:text="Respons AI"
+                        android:textStyle="bold"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/progressIndicator"
@@ -118,8 +126,9 @@
                     android:layout_height="wrap_content"
                     android:text="Ready to assist you"
                     android:textIsSelectable="true"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:lineSpacingMultiplier="1.15"
+                    android:textColor="?attr/colorOnSurface" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/fileModificationList"
@@ -141,7 +150,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingVertical="12dp"
+                android:background="@drawable/bg_chat_card"
+                android:padding="16dp"
                 android:visibility="gone">
 
                 <TextView

@@ -43,7 +43,7 @@ class AIAgentManager(private val context: Context) {
     private val snippetParser = SnippetParser()
     private val permissionManager = AIPermissionManager(context)
     private var currentProjectRoot: File? = null
-    private var currentProviderId: String = "gemini"
+    private var currentProviderId: String = try { Agents(context).getProvider() } catch (e: Throwable) { "gemini" }
     private var currentAgent: AIAgent? = null
     private val providerSwitchDialog = ProviderSwitchDialog(context)
 
@@ -60,7 +60,13 @@ class AIAgentManager(private val context: Context) {
         permissionManager.setFileWriteEnabled(true)
         permissionManager.setRequireConfirmation(false)
         
-        setProvider(currentProviderId)
+        if (!setProvider(currentProviderId)) {
+            // Penyedia tersimpan belum siap (mis. kunci kosong): pakai penyedia lain yang sudah punya kunci.
+            val fallback = AIAgentRegistry.getAvailableProviders().firstOrNull { id ->
+                id != currentProviderId && AIAgentRegistry.getFactory(id)?.hasValidApiKey() == true
+            }
+            if (fallback != null) setProvider(fallback)
+        }
     }
     
     fun getCurrentAgent(): AIAgent? = currentAgent

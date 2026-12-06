@@ -253,7 +253,7 @@ class CustomAgent(private val cfg: CustomProvider) : AIAgent {
       connection.setRequestProperty("X-Title", "Android Studio")
       connection.doOutput = true
       connection.connectTimeout = 30000
-      connection.readTimeout = 30000
+      connection.readTimeout = 180000
       
       val messages = JSONArray()
       
@@ -326,8 +326,19 @@ class CustomAgent(private val cfg: CustomProvider) : AIAgent {
       val choices = jsonResponse.getJSONArray("choices")
       if (choices.length() > 0) {
         val firstChoice = choices.getJSONObject(0)
-        val message = firstChoice.getJSONObject("message")
-        return message.getString("content")
+        val message = firstChoice.optJSONObject("message")
+        val raw = message?.opt("content")
+        var out =
+            when (raw) {
+              is String -> raw
+              is org.json.JSONArray -> (0 until raw.length()).joinToString("") { raw.optJSONObject(it)?.optString("text").orEmpty() }
+              else -> ""
+            }
+        if (out.isBlank()) out = message?.optString("reasoning_content").orEmpty()
+        if (out.isBlank()) out = message?.optString("reasoning").orEmpty()
+        if (out.isBlank()) out = firstChoice.optString("text")
+        if (out.isBlank()) throw Exception("Respons kosong dari ${cfg.name}. Model mungkin tidak mendukung permintaan ini; coba model lain.")
+        return out
       }
       
       throw Exception("No response from ${cfg.name} API")

@@ -109,6 +109,39 @@ object CustomProviders {
     )
   }
 
+  /** Mengirim satu pesan kecil ke model untuk menguji endpoint, kunci, dan model. Mengembalikan balasan atau melempar error. */
+  fun testChat(p: CustomProvider, model: String): String {
+    val anth = p.style == "anthropic"
+    val url = p.baseUrl.trimEnd('/') + if (anth) "/messages" else "/chat/completions"
+    val c = URL(url).openConnection() as HttpURLConnection
+    c.requestMethod = "POST"
+    c.connectTimeout = 20000
+    c.readTimeout = 120000
+    c.doOutput = true
+    c.setRequestProperty("Content-Type", "application/json")
+    if (anth) {
+      c.setRequestProperty("x-api-key", p.apiKey)
+      c.setRequestProperty("anthropic-version", "2023-06-01")
+    } else if (p.apiKey.isNotBlank()) {
+      c.setRequestProperty("Authorization", "Bearer ${p.apiKey}")
+    }
+    val body = JSONObject().put("model", model).put("max_tokens", 64)
+    body.put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Balas satu kata saja: OK")))
+    c.outputStream.use { it.write(body.toString().toByteArray()) }
+    val code = c.responseCode
+    val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
+    if (code !in 200..299) {
+      val msg = try { JSONObject(text).optJSONObject("error")?.optString("message") ?: text.take(300) } catch (e: Throwable) { text.take(300) }
+      throw java.io.IOException("HTTP $code: $msg")
+    }
+    val j = JSONObject(text)
+    return if (anth) j.optJSONArray("content")?.optJSONObject(0)?.optString("text").orEmpty()
+    else {
+      val m = j.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+      (m?.optString("content").orEmpty()).ifBlank { m?.optString("reasoning_content").orEmpty() }
+    }
+  }
+
   /** Mengambil daftar model dari {baseUrl}/models, sesuai gaya API penyedia. */
   fun fetchModels(p: CustomProvider): List<String> {
     val url = p.baseUrl.trimEnd('/') + "/models"
