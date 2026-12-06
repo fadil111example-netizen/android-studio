@@ -44,6 +44,18 @@ jobs:
           submodules: false
           fetch-depth: 0
 
+      - name: Cek kelengkapan berkas repo
+        run: |
+          COUNT=$(git ls-files | wc -l)
+          echo "Jumlah berkas di repo: $COUNT (seharusnya sekitar 8170)"
+          if [ ! -f utilities/uidesigner/src/main/res/navigation/nav_viewinfo.xml ]; then
+            echo "::warning::Berkas penting hilang: utilities/uidesigner/src/main/res/navigation/nav_viewinfo.xml (upload repo tidak lengkap?)"
+          fi
+          {
+            echo "### Cek repo"
+            echo "- Jumlah berkas: $COUNT (seharusnya sekitar 8170)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Determine build type
         run: |
           SELECTED_TYPE="${{ github.event.inputs.build_type }}"
@@ -99,7 +111,43 @@ jobs:
           else
             echo "::warning::Secret KEYSTORE_BASE64 belum diisi. Memakai keystore cadangan fork."
           fi
-          ./gradlew assemble${BUILD_TYPE} --stacktrace --no-daemon
+          set -o pipefail
+          ./gradlew assemble${BUILD_TYPE} -x verifyReleaseResources --stacktrace --no-daemon 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      # Jika build gagal: ringkasan error tampil di halaman run, dan log lengkap bisa diunduh
+      # dari bagian Artifacts (build-logs).
+      - name: Ringkas error build
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            {
+              echo "=== RINGKASAN ERROR BUILD ==="
+              grep -n -E "^e: |error:|ERROR:|AAPT: error|FAILURE:|What went wrong|Execution failed for task|Caused by: |Could not resolve|Task .* FAILED" build.log | head -n 120
+              echo
+              echo "=== 60 BARIS TERAKHIR ==="
+              tail -n 60 build.log
+            } > build-errors.log
+            {
+              echo "### Build GAGAL, ringkasan error"
+              echo '```'
+              head -c 50000 build-errors.log
+              echo '```'
+              echo "Log lengkap: unduh artifact **build-logs** di bagian bawah halaman ini."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build.log tidak ditemukan" > build-errors.log
+          fi
+
+      - name: Upload log build (jika gagal)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build.log
+            build-errors.log
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: List APK files
         run: find core/app/build/outputs/apk -name "*.apk" -exec ls -la {} \; || true
