@@ -155,7 +155,7 @@ class AgentSettingsActivity : AppCompatActivity() {
             text = ReasoningEffort.label(value)
             isCheckable = true
             isChecked = value == current
-            chipIconVisible = false
+            isChipIconVisible = false
             setOnClickListener {
               ReasoningEffort.set(value)
               toast(ReasoningEffort.label(value))
@@ -454,7 +454,7 @@ class AgentSettingsActivity : AppCompatActivity() {
     }
 
     fun apply() {
-      val q = search.text?.toString()?.trim().lowercase().orEmpty()
+      val q = (search.text?.toString() ?: "").trim().lowercase()
       val filtered =
           models.filter { m ->
             (!freeOnly || m.free) && (q.isBlank() || m.id.lowercase().contains(q) || m.label.lowercase().contains(q))

@@ -94,7 +94,7 @@ class WebStudioActivity : AppCompatActivity() {
         fallback
       }
 
-  private fun accent(): Int = themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+  private fun accent(): Int = themeColor(android.R.attr.colorPrimary, Color.parseColor("#14B86B"))
 
   private fun onSurface(): Int = themeColor(com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
 

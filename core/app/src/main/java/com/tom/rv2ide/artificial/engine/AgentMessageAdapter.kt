@@ -18,7 +18,6 @@
 package com.tom.rv2ide.artificial.engine
 
 import android.content.Context
-import android.text.SpannableStringBuilder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -133,13 +132,12 @@ class AgentMessageAdapter(
       // Markdown diproses di Markwon (cache internal), tetap ringan untuk pesan pendek.
       val rendered =
           try {
-            markwon.toMarkdown(row.text)?.let { markwon.render(markwon.parse(it)) }
+            markwon.toMarkdown(row.text)
           } catch (e: Throwable) {
             null
           }
       if (rendered != null) {
-        val sb = SpannableStringBuilder(rendered)
-        text.text = sb
+        text.text = rendered
       } else {
         text.text = row.text
       }

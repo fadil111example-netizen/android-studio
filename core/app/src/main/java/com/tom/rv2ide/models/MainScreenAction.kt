@@ -96,7 +96,14 @@ constructor(
         val logcat = MainScreenAction(ACTION_LOGCAT, R.string.btn_logcat, R.drawable.ic_docs)
         val web = MainScreenAction(ACTION_WEB, R.string.btn_web, R.drawable.ic_web_studio)
         val platform = MainScreenAction(ACTION_PLATFORM, R.string.btn_platform, R.drawable.ic_folder)
-        val aiChat = MainScreenAction(ACTION_AI_CHAT, R.string.ai_chat_title, R.drawable.ic_ai_spark)
+        // `ai_chat_title` dan `ic_ai_spark` didefinisikan di modul `core:app`, sedangkan berkas ini
+        // mengimpor `com.tom.rv2ide.resources.R`. Karena itu dipakai referensi berkualifikasi penuh.
+        val aiChat =
+            MainScreenAction(
+                ACTION_AI_CHAT,
+                com.tom.rv2ide.R.string.ai_chat_title,
+                com.tom.rv2ide.R.drawable.ic_ai_spark,
+            )
 
         Collections.addAll(
             this,
