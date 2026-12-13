@@ -1,84 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  This file is part of AndroidCodeStudio.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/settings_content"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
+  android:background="?attr/colorSurface"
+  android:clipToPadding="false"
+  android:paddingBottom="24dp"
   android:visibility="gone">
 
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingStart="16dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="16dp">
 
     <com.google.android.material.card.MaterialCardView
+      style="@style/Widget.ACS.TerminalPanel"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      app:cardElevation="2dp"
-      app:cardCornerRadius="12dp">
+      app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
 
       <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="18dp">
 
         <TextView
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:text="Appearance"
-          android:textSize="18sp"
-          android:textStyle="bold"
-          android:layout_marginBottom="16dp" />
+          android:layout_marginBottom="16dp"
+          android:text="@string/terminal_settings_title"
+          android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+          android:textColor="?attr/colorOnSurface"
+          android:textStyle="bold" />
 
         <TextView
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:text="Text Size"
-          android:textSize="14sp"
-          android:layout_marginBottom="8dp" />
+          android:layout_marginBottom="6dp"
+          android:text="@string/terminal_settings_text_size"
+          android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+          android:textColor="?attr/colorOnSurfaceVariant" />
 
         <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="horizontal"
-          android:gravity="center_vertical">
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
 
           <TextView
             android:id="@+id/text_size_value"
-            android:layout_width="40dp"
+            android:layout_width="44dp"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="14"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+            android:textColor="?attr/colorPrimary" />
 
           <com.google.android.material.slider.Slider
             android:id="@+id/text_size_slider"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:valueFrom="8"
-            android:valueTo="50"
+            android:stepSize="1"
             android:value="14"
-            android:stepSize="1" />
+            android:valueFrom="8"
+            android:valueTo="50" />
 
         </LinearLayout>
+
+        <View
+          android:layout_width="match_parent"
+          android:layout_height="1dp"
+          android:layout_marginTop="10dp"
+          android:layout_marginBottom="10dp"
+          android:background="?attr/colorOutlineVariant" />
 
         <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="horizontal"
           android:gravity="center_vertical"
-          android:layout_marginTop="16dp">
-            
+          android:orientation="horizontal">
+
           <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Hide extra keys toolbar"
-            android:textSize="14sp" />
+            android:text="@string/terminal_settings_hide_keys"
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+            android:textColor="?attr/colorOnSurface" />
 
           <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/hide_extra_keys"

@@ -24,6 +24,7 @@ import androidx.appcompat.widget.SwitchCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.tom.rv2ide.R
 import com.tom.rv2ide.utils.Environment
 import com.tom.rv2ide.web.ProjectDetector
 import com.tom.rv2ide.web.WebProject
@@ -85,13 +86,35 @@ class WebStudioActivity : AppCompatActivity() {
 
   private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+  /** Warna tema agar tetap nyaman di mode terang maupun gelap. */
+  private fun themeColor(attr: Int, fallback: Int): Int =
+      try {
+        com.google.android.material.color.MaterialColors.getColor(this, attr, fallback)
+      } catch (e: Throwable) {
+        fallback
+      }
+
+  private fun accent(): Int = themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+
+  private fun onSurface(): Int = themeColor(com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+
+  private fun onSurfaceVariant(): Int =
+      themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+
   private fun button(label: String, outlined: Boolean, onClick: () -> Unit): MaterialButton {
     val b =
         if (outlined) MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
         else MaterialButton(this)
     b.text = label
     b.isAllCaps = false
-    b.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+    b.textSize = 13f
+    b.cornerRadius = dp(14)
+    b.insetTop = 0
+    b.insetBottom = 0
+    b.minHeight = dp(44)
+    b.layoutParams =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(8) }
     b.setOnClickListener { onClick() }
     return b
   }
@@ -108,36 +131,81 @@ class WebStudioActivity : AppCompatActivity() {
     return r
   }
 
+  /** Kartu bertingkat: judul bernomor, isi, dan latar lembut yang mengikuti tema. */
   private fun card(title: String, vararg views: View): MaterialCardView {
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)) }
-    col.addView(TextView(this).apply { text = title; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD) })
+    val col =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+    col.addView(
+        TextView(this).apply {
+          text = title
+          textSize = 16f
+          setTextColor(onSurface())
+          setTypeface(typeface, android.graphics.Typeface.BOLD)
+          letterSpacing = 0.01f
+        }
+    )
     views.forEach { col.addView(it) }
     return MaterialCardView(this).apply {
       radius = dp(22).toFloat()
       cardElevation = 0f
       strokeWidth = dp(1)
-      strokeColor = Color.parseColor("#33007A52")
-      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
+      strokeColor = com.google.android.material.color.MaterialColors.getColor(
+          this@WebStudioActivity,
+          com.google.android.material.R.attr.colorOutlineVariant,
+          Color.parseColor("#33007A52"),
+      )
+      setCardBackgroundColor(
+          themeColor(
+              com.google.android.material.R.attr.colorSurfaceContainerLow,
+              Color.parseColor("#111111"),
+          )
+      )
+      layoutParams =
+          LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+              .apply { topMargin = dp(12) }
       addView(col)
     }
   }
 
   private fun buildHeader(): View {
-    val logo = ImageView(this).apply {
-      setImageResource(com.tom.rv2ide.resources.R.drawable.ic_app_logo)
-      layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
-    }
-    val texts = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(dp(14), 0, 0, 0)
-      addView(TextView(this@WebStudioActivity).apply { text = "Web Studio"; textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-      addView(TextView(this@WebStudioActivity).apply { text = "HTML · CSS · JS · Node · Python · PHP"; textSize = 12f; setTextColor(Color.parseColor("#CCFFFFFF")) })
-    }
+    val logo =
+        ImageView(this).apply {
+          setImageResource(com.tom.rv2ide.resources.R.drawable.ic_app_logo)
+          layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+        }
+    val texts =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(14), 0, 0, 0)
+          addView(
+              TextView(this@WebStudioActivity).apply {
+                text = getString(R.string.web_studio_title)
+                textSize = 23f
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+              }
+          )
+          addView(
+              TextView(this@WebStudioActivity).apply {
+                text = getString(R.string.web_studio_subtitle)
+                textSize = 12f
+                setTextColor(Color.parseColor("#CCFFFFFF"))
+              }
+          )
+        }
     return LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       setPadding(dp(18), dp(18), dp(18), dp(18))
-      background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#14B86B"))).apply { cornerRadius = dp(26).toFloat() }
+      background =
+          GradientDrawable(
+                  GradientDrawable.Orientation.TL_BR,
+                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), accent()),
+              )
+              .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)
       addView(texts)
     }

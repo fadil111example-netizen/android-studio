@@ -54,6 +54,7 @@ constructor(
     const val ACTION_LOGCAT = 11
     const val ACTION_WEB = 12
     const val ACTION_PLATFORM = 13
+    const val ACTION_AI_CHAT = 14
 
     /** Get all main screen actions. */
     @JvmStatic
@@ -95,6 +96,7 @@ constructor(
         val logcat = MainScreenAction(ACTION_LOGCAT, R.string.btn_logcat, R.drawable.ic_docs)
         val web = MainScreenAction(ACTION_WEB, R.string.btn_web, R.drawable.ic_web_studio)
         val platform = MainScreenAction(ACTION_PLATFORM, R.string.btn_platform, R.drawable.ic_folder)
+        val aiChat = MainScreenAction(ACTION_AI_CHAT, R.string.ai_chat_title, R.drawable.ic_ai_spark)
 
         Collections.addAll(
             this,
@@ -107,6 +109,7 @@ constructor(
             backup,
             web,
             logcat,
+            aiChat,
             doctor,
             installer,
             github,

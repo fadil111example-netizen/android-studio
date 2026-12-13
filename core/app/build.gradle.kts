@@ -248,6 +248,14 @@ dependencies {
   implementation(libs.common.hiddenApiBypass)
   implementation(libs.aapt2.common)
 
+  // AI Agent: HTTP streaming (SSE) + tool calling, dan render markdown di chat.
+  implementation(libs.okhttp)
+  implementation(libs.okhttp.logging)
+  implementation(libs.common.markwon.core)
+  implementation(libs.common.markwon.extStrikethrough)
+  implementation(libs.common.markwon.linkify)
+  implementation(libs.common.markwon.recycler)
+
   implementation(libs.google.auto.service.annotations)
   implementation(libs.google.gson)
   implementation(libs.google.guava)

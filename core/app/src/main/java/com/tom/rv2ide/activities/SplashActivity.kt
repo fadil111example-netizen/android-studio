@@ -20,13 +20,77 @@ package com.tom.rv2ide.activities
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 
-/** @author Akash Yadav */
+/**
+ * Layar pembuka singkat.
+ *
+ * System splash (Android 12+) sudah menampilkan logo, jadi layar ini hanya memainkan animasi halus
+ * ±320 ms sambil menyiapkan intent, kemudian langsung pindah. Tidak ada pekerjaan berat di sini:
+ * startup tetap "sat set".
+ *
+ * @author Akash Yadav
+ */
 class SplashActivity : Activity() {
+
+  private val handler = Handler(Looper.getMainLooper())
+
+  private val goNext =
+      Runnable {
+        if (!isFinishing) {
+          startActivity(Intent(this, OnboardingActivity::class.java))
+          @Suppress("DEPRECATION") overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+          finish()
+        }
+      }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    startActivity(Intent(this, OnboardingActivity::class.java))
-    finish()
+    setContentView(R.layout.activity_splash)
+
+    val logo = findViewById<View>(R.id.splashLogo)
+    val title = findViewById<View>(R.id.splashTitle)
+    val bar = findViewById<View>(R.id.splashBar)
+
+    // Animasi ringan: hanya alpha + translasi kecil, tanpa alokasi berulang.
+    logo.alpha = 0f
+    logo.scaleX = 0.86f
+    logo.scaleY = 0.86f
+    logo.animate()
+        .alpha(1f)
+        .scaleX(1f)
+        .scaleY(1f)
+        .setDuration(260)
+        .setInterpolator(DecelerateInterpolator())
+        .start()
+
+    title.alpha = 0f
+    title.translationY = resources.displayMetrics.density * 10f
+    title.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay(80)
+        .setDuration(240)
+        .setInterpolator(DecelerateInterpolator())
+        .start()
+
+    bar.scaleX = 0f
+    bar.animate()
+        .scaleX(1f)
+        .setStartDelay(60)
+        .setDuration(340)
+        .setInterpolator(AccelerateDecelerateInterpolator())
+        .start()
+
+    handler.postDelayed(goNext, 360)
+  }
+
+  override fun onDestroy() {
+    handler.removeCallbacks(goNext)
+    super.onDestroy()
   }
 }

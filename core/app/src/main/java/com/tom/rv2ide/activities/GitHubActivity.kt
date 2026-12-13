@@ -25,6 +25,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment
 import com.tom.rv2ide.adbwireless.AdbInstallResult
 import com.tom.rv2ide.adbwireless.AdbWireless
+import com.tom.rv2ide.R
 import com.tom.rv2ide.app.IDEApplication
 import com.tom.rv2ide.utils.IntentUtils
 import com.tom.rv2ide.utils.Environment
@@ -92,6 +93,12 @@ class GitHubActivity : AppCompatActivity() {
         if (outlined) MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
         else MaterialButton(this)
     b.text = label
+    b.isAllCaps = false
+    b.textSize = 13f
+    b.cornerRadius = dp(14)
+    b.insetTop = 0
+    b.insetBottom = 0
+    b.minHeight = dp(44)
     b.layoutParams =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(8) }
@@ -123,15 +130,35 @@ class GitHubActivity : AppCompatActivity() {
         TextView(this).apply {
           text = title
           textSize = 16f
+          letterSpacing = 0.01f
           setTypeface(typeface, android.graphics.Typeface.BOLD)
+          setTextColor(
+              com.google.android.material.color.MaterialColors.getColor(
+                  this@GitHubActivity,
+                  com.google.android.material.R.attr.colorOnSurface,
+                  Color.BLACK,
+              )
+          )
         }
     )
     views.forEach { col.addView(it) }
     return MaterialCardView(this).apply {
-      radius = dp(20).toFloat()
+      radius = dp(22).toFloat()
       cardElevation = dp(0).toFloat()
       strokeWidth = dp(1)
-      strokeColor = Color.parseColor("#33007A52")
+      strokeColor =
+          com.google.android.material.color.MaterialColors.getColor(
+              this@GitHubActivity,
+              com.google.android.material.R.attr.colorOutlineVariant,
+              Color.parseColor("#33007A52"),
+          )
+      setCardBackgroundColor(
+          com.google.android.material.color.MaterialColors.getColor(
+              this@GitHubActivity,
+              com.google.android.material.R.attr.colorSurfaceContainerLow,
+              Color.parseColor("#111111"),
+          )
+      )
       layoutParams =
           LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
               .apply { topMargin = dp(12) }
@@ -227,8 +254,8 @@ class GitHubActivity : AppCompatActivity() {
           setPadding(dp(14), 0, 0, 0)
           addView(
               TextView(this@GitHubActivity).apply {
-                text = "GitHub"
-                textSize = 26f
+                text = getString(R.string.github_title)
+                textSize = 23f
                 setTextColor(Color.WHITE)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
               }
@@ -236,7 +263,7 @@ class GitHubActivity : AppCompatActivity() {
           addView(
               TextView(this@GitHubActivity).apply {
                 text = "Clone · Push · Build · Unduh APK"
-                textSize = 13f
+                textSize = 12f
                 setTextColor(Color.parseColor("#CCFFFFFF"))
               }
           )
@@ -246,9 +273,11 @@ class GitHubActivity : AppCompatActivity() {
       gravity = android.view.Gravity.CENTER_VERTICAL
       setPadding(dp(18), dp(18), dp(18), dp(18))
       background =
-          GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"))).apply {
-            cornerRadius = dp(24).toFloat()
-          }
+          GradientDrawable(
+                  GradientDrawable.Orientation.TL_BR,
+                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
+              )
+              .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)
       addView(texts)
     }

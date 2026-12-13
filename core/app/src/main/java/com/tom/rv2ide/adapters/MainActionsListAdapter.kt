@@ -59,13 +59,14 @@ constructor(val actions: List<MainScreenAction> = emptyList()) :
     const val T_ROW = 3
 
     val bigIds = listOf(0, 1)
-    val toolIds = listOf(12, 2, 3, 8, 9, 10, 11)
+    val toolIds = listOf(14, 12, 2, 3, 8, 9, 10, 11)
     val rowIds = listOf(13, 4, 5, 7, 6)
 
     val subtitles =
         mapOf(
             0 to "Mulai dari template",
             1 to "Lanjutkan pekerjaanmu",
+            14 to "Agen kode & perbaikan error",
             4 to "Tema, editor, dan build",
             5 to "NDK, CMake, dan sistem",
             6 to "Panduan penggunaan",
@@ -75,17 +76,34 @@ constructor(val actions: List<MainScreenAction> = emptyList()) :
 
     val accents =
         mapOf(
+            14 to 0xFF14B86B.toInt(),
             2 to 0xFFF59E0B.toInt(), 3 to 0xFFEF4444.toInt(), 8 to 0xFF8B5CF6.toInt(),
             9 to 0xFF14B8A6.toInt(), 10 to 0xFFEC4899.toInt(), 11 to 0xFF3B82F6.toInt(), 12 to 0xFFF97316.toInt(),
             13 to 0xFF22C55E.toInt(), 4 to 0xFF64748B.toInt(), 5 to 0xFF14B8A6.toInt(), 6 to 0xFF22C55E.toInt(), 7 to 0xFFF97316.toInt(),
         )
 
-    val gradients =
+    /** Gradient kartu besar untuk tema gelap (warna pekat). */
+    val gradientsDark =
         mapOf(
             0 to intArrayOf(0xFF0F7A52.toInt(), 0xFF22C55E.toInt()),
             1 to intArrayOf(0xFF1E3A8A.toInt(), 0xFF3B82F6.toInt()),
         )
+
+    /**
+     * Gradient kartu besar untuk tema terang. Warnanya digelapkan sedikit agar teks putih tetap
+     * kontras, tanpa perlu membuat aset gambar tambahan. Nol biaya runtime (array konstan).
+     */
+    val gradientsLight =
+        mapOf(
+            0 to intArrayOf(0xFF0B5C3D.toInt(), 0xFF15803D.toInt()),
+            1 to intArrayOf(0xFF1E3A8A.toInt(), 0xFF2563EB.toInt()),
+        )
   }
+
+  /** Benar bila aplikasi sedang memakai tema gelap. */
+  private fun isDark(root: View): Boolean =
+      (root.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+          android.content.res.Configuration.UI_MODE_NIGHT_YES
 
   private val rows: List<Row> = buildRows()
 
@@ -208,7 +226,10 @@ constructor(val actions: List<MainScreenAction> = emptyList()) :
           is BigVH -> {
             val b = holder.b
             val d = b.root.resources.displayMetrics.density
-            val g = gradients[a.id] ?: intArrayOf(0xFF0F7A52.toInt(), 0xFF22C55E.toInt())
+            val dark = isDark(b.root)
+            val g =
+                (if (dark) gradientsDark else gradientsLight)[a.id]
+                    ?: intArrayOf(0xFF0F7A52.toInt(), 0xFF22C55E.toInt())
             b.container.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, g).apply { cornerRadius = 28 * d }
             b.icon.setImageResource(a.icon)
             b.icon.imageTintList = ColorStateList.valueOf(Color.WHITE)

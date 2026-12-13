@@ -57,6 +57,7 @@ import com.tom.rv2ide.ui.CodeEditorView
 import com.tom.rv2ide.utils.DialogUtils.newYesNoDialog
 import com.tom.rv2ide.utils.IntentUtils.openImage
 import com.tom.rv2ide.utils.UniqueNameBuilder
+import com.tom.rv2ide.utils.flashError
 import com.tom.rv2ide.utils.flashSuccess
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -189,6 +190,26 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
       editorViewModel.openedFilesCache = null
     } catch (err: Throwable) {
       log.error("Failed to reopen recently opened files", err)
+    }
+
+    // Permintaan membuka berkas dari layar AI Agent (chat): "buka berkas ini di baris N".
+    intent?.let { openRequestedFromAgent(it) }
+  }
+
+  /** Buka berkas + baris yang diminta layar lain (mis. AgentChatActivity). */
+  private fun openRequestedFromAgent(intent: android.content.Intent) {    val path = intent.getStringExtra("agent_open_file") ?: return
+    // Hapus extra supaya tidak dibuka ulang saat activity di-resume.
+    intent.removeExtra("agent_open_file")
+    val line = intent.getIntExtra("agent_open_line", 1).coerceAtLeast(1)
+    val file = File(path)
+    if (!file.exists()) {
+      flashError("Berkas tidak ditemukan: ${file.name}")
+      return
+    }
+    try {
+      openFileAndSelect(file, Range.pointRange(line - 1, 0))
+    } catch (e: Throwable) {
+      log.error("Gagal membuka berkas dari AI Agent", e)
     }
   }
 

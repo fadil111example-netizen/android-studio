@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  This file is part of AndroidCodeStudio.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="horizontal"
+  android:paddingStart="48dp"
+  android:paddingTop="4dp"
+  android:paddingEnd="16dp"
+  android:paddingBottom="4dp">
+
+  <ImageView
+    android:layout_width="16dp"
+    android:layout_height="16dp"
+    android:layout_marginTop="10dp"
+    android:contentDescription="@string/error"
+    android:src="@drawable/ic_error"
+    app:tint="@color/ai_danger" />
+
+  <TextView
+    android:id="@+id/errorText"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
+    android:layout_weight="1"
+    android:background="@drawable/bg_ai_tool_card"
+    android:lineSpacingExtra="2dp"
+    android:padding="10dp"
+    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+    android:textColor="@color/ai_danger"
+    android:textIsSelectable="true" />
+</LinearLayout>

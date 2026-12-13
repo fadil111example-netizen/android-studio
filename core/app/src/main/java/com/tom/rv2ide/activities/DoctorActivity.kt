@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment
 import com.tom.rv2ide.adbwireless.AdbWireless
 import com.tom.rv2ide.app.IDEApplication
+import com.tom.rv2ide.R
 import com.tom.rv2ide.utils.Environment
 import java.io.File
 import java.util.Locale
@@ -93,13 +94,39 @@ class DoctorActivity : AppCompatActivity() {
 
   private fun card(title: String, vararg views: View): MaterialCardView {
     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)) }
-    col.addView(TextView(this).apply { text = title; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD) })
+    col.addView(
+        TextView(this).apply {
+          text = title
+          textSize = 16f
+          letterSpacing = 0.01f
+          setTypeface(typeface, android.graphics.Typeface.BOLD)
+          setTextColor(
+              com.google.android.material.color.MaterialColors.getColor(
+                  this@DoctorActivity,
+                  com.google.android.material.R.attr.colorOnSurface,
+                  Color.BLACK,
+              )
+          )
+        }
+    )
     views.forEach { col.addView(it) }
     return MaterialCardView(this).apply {
-      radius = dp(20).toFloat()
+      radius = dp(22).toFloat()
       cardElevation = 0f
       strokeWidth = dp(1)
-      strokeColor = Color.parseColor("#33007A52")
+      strokeColor =
+          com.google.android.material.color.MaterialColors.getColor(
+              this@DoctorActivity,
+              com.google.android.material.R.attr.colorOutlineVariant,
+              Color.parseColor("#33007A52"),
+          )
+      setCardBackgroundColor(
+          com.google.android.material.color.MaterialColors.getColor(
+              this@DoctorActivity,
+              com.google.android.material.R.attr.colorSurfaceContainerLow,
+              Color.parseColor("#111111"),
+          )
+      )
       layoutParams =
           LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
               .apply { topMargin = dp(12) }
@@ -107,7 +134,20 @@ class DoctorActivity : AppCompatActivity() {
     }
   }
 
-  private fun textBlock() = TextView(this).apply { textSize = 13f; setPadding(0, dp(8), 0, 0) }
+  private fun textBlock() =
+      TextView(this).apply {
+        textSize = 13f
+        setTextIsSelectable(true)
+        setLineSpacing(dp(2).toFloat(), 1f)
+        setTextColor(
+            com.google.android.material.color.MaterialColors.getColor(
+                this@DoctorActivity,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.DKGRAY,
+            )
+        )
+        setPadding(0, dp(8), 0, 0)
+      }
 
   private fun buildHeader(): View {
     val logo =
@@ -119,16 +159,32 @@ class DoctorActivity : AppCompatActivity() {
         LinearLayout(this).apply {
           orientation = LinearLayout.VERTICAL
           setPadding(dp(14), 0, 0, 0)
-          addView(TextView(this@DoctorActivity).apply { text = "Dokter Proyek"; textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-          addView(TextView(this@DoctorActivity).apply { text = "Periksa sistem · perbaiki Gradle · bersihkan"; textSize = 13f; setTextColor(Color.parseColor("#CCFFFFFF")) })
+          addView(
+              TextView(this@DoctorActivity).apply {
+                text = getString(R.string.doctor_title)
+                textSize = 23f
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+              }
+          )
+          addView(
+              TextView(this@DoctorActivity).apply {
+                text = getString(R.string.doctor_subtitle)
+                textSize = 12f
+                setTextColor(Color.parseColor("#CCFFFFFF"))
+              }
+          )
         }
     return LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       setPadding(dp(18), dp(18), dp(18), dp(18))
       background =
-          GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52")))
-              .apply { cornerRadius = dp(24).toFloat() }
+          GradientDrawable(
+                  GradientDrawable.Orientation.TL_BR,
+                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
+              )
+              .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)
       addView(texts)
     }

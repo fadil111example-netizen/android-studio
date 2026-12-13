@@ -25,6 +25,27 @@ benchmark-junit4 = "1.2.4"
 okhttp = "4.12.0"
 gson = "2.10.1"
 customizable-cardview = "v1.0"
+# Versi pustaka AndroidX/Google yang dipakai lapisan UI. Semua nilai di bawah ini adalah versi
+# rilis stabil terakhir yang masih dapat dikompilasi dengan compileSdk = 34 (lihat
+# composite-builds/build-logic/common/.../BuildConfig.kt). Versi yang menuntut compileSdk 35+
+# sengaja TIDAK dipakai agar build tidak gagal di tahap resource/merging.
+androidx-core = "1.13.1"
+androidx-appcompat = "1.7.0"
+androidx-recyclerview = "1.3.2"
+# Fragment 1.8.x menuntut compileSdk 35; proyek ini memakai 34.
+androidx-fragment = "1.7.1"
+# ConstraintLayout 2.2.x menuntut compileSdk 35; tetap di 2.1.4.
+androidx-constraintlayout = "2.1.4"
+androidx-annotation = "1.9.1"
+androidx-collection = "1.4.4"
+androidx-preference = "1.2.1"
+androidx-transition = "1.5.0"
+androidx-splashscreen = "1.0.1"
+androidx-libdesugaring = "2.1.5"
+material = "1.13.0"
+gson-lib = "2.11.0"
+leakcanary = "2.14"
+jgit = "6.10.0.202406032230-r"
 
 
 
@@ -84,7 +105,7 @@ common-eventbus_ap = { module = "org.greenrobot:eventbus-annotation-processor", 
 common-javapoet = { module = "com.squareup:javapoet", version = "1.13.0" }
 common-ksp = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
 common-jsonrpc = { module = "org.eclipse.lsp4j:org.eclipse.lsp4j.jsonrpc", version = "0.24.0" }
-common-leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.13" }
+common-leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 common-retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 common-retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 common-markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }
@@ -101,24 +122,24 @@ okhttp-logging = { module = "com.squareup.okhttp3:logging-interceptor", version.
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 
 # AndroidX
-androidx-annotation = { module = "androidx.annotation:annotation", version = "1.7.1" }
-androidx-appcompat = { module = "androidx.appcompat:appcompat", version = "1.6.1" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
 androidx-cardview = { module = "androidx.cardview:cardview", version = "1.0.0" }
-androidx-collection = { module = "androidx.collection:collection", version = "1.4.0" }
-androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version = "2.1.4" }
+androidx-collection = { module = "androidx.collection:collection", version.ref = "androidx-collection" }
+androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-coordinatorlayout = { module = "androidx.coordinatorlayout:coordinatorlayout", version = "1.2.0" }
 androidx-drawer = { module = "androidx.drawerlayout:drawerlayout", version = "1.2.0" }
 androidx-grid = { module = "androidx.gridlayout:gridlayout", version = "1.0.0" }
-androidx-preference = { module = "androidx.preference:preference", version = "1.2.1" }
-androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version = "1.3.2" }
+androidx-preference = { module = "androidx.preference:preference", version.ref = "androidx-preference" }
+androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
 androidx-vectors = { module = "androidx.vectordrawable:vectordrawable", version.ref = "androidx-vectordrawable" }
 androidx-animated_vectors = { module = "androidx.vectordrawable:vectordrawable-animated", version.ref = "androidx-vectordrawable" }
-androidx-core = { module = "androidx.core:core", version = "1.13.1" }
-androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.13.1" }
-androidx-fragment_ktx = { module = "androidx.fragment:fragment-ktx", version = "1.6.2" }
-androidx-libDesugaring = { module = "com.android.tools:desugar_jdk_libs", version = "2.0.4" }
-androidx-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.0.1" }
-androidx-transition = { module = "androidx.transition:transition-ktx", version = "1.5.0" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-fragment_ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "androidx-fragment" }
+androidx-libDesugaring = { module = "com.android.tools:desugar_jdk_libs", version.ref = "androidx-libdesugaring" }
+androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-splashscreen" }
+androidx-transition = { module = "androidx.transition:transition-ktx", version.ref = "androidx-transition" }
 androidx-nav-fragment = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "androidx-navigation" }
 androidx-nav-ui = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "androidx-navigation" }
 androidx-tracing = { module = "androidx.tracing:tracing", version = "1.2.0" }
@@ -131,8 +152,8 @@ androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx
 androidx-work-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 
 # Google
-google-material = { module = "com.google.android.material:material", version = "1.13.0" }
-google-gson = { module = "com.google.code.gson:gson", version = "2.11.0" }
+google-material = { module = "com.google.android.material:material", version.ref = "material" }
+google-gson = { module = "com.google.code.gson:gson", version.ref = "gson-lib" }
 google-guava = { module = "com.google.guava:guava", version = "32.1.3-android" }
 google-auto-value-annotations = { module = "com.google.auto.value:auto-value-annotations", version = "1.10.4" }
 google-auto-value-ap = { module = "com.google.auto.value:auto-value", version = "1.10.4" }
@@ -164,7 +185,7 @@ xml-resolver = { module = "xml-resolver:xml-resolver", version = "1.2" }
 xml-jb-annotations = { module = "org.jetbrains:annotations", version = "24.1.0" }
 
 # GIT
-git-jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version = "6.8.0.202311291450-r" }
+git-jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 
 # Tests
 tests-junit = { module = "junit:junit", version = "4.13.2" }

@@ -1,155 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<!--
+  ~  This file is part of AndroidCodeStudio.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="?attr/colorSurface">
+
+  <!-- Rail navigasi terminal: disembunyikan, dibuka lewat tombol menu. -->
+  <com.google.android.material.navigationrail.NavigationRailView
+    android:id="@+id/navigation_rail"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:visibility="gone"
+    app:menu="@menu/terminal_navigation_menu" />
+
+  <!-- Isi utama -->
+  <LinearLayout
+    android:id="@+id/main_content"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical">
 
-    <!-- Main Content Area -->
+    <!-- Keadaan kosong: belum ada sesi terminal -->
     <LinearLayout
-        android:id="@+id/main_content"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+      android:id="@+id/empty_state_content"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="18dp"
+      android:visibility="visible">
 
-        <!-- Empty State Content -->
+      <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
+
         <LinearLayout
-            android:id="@+id/empty_state_content"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center"
+          android:orientation="vertical"
+          android:paddingStart="24dp"
+          android:paddingTop="28dp"
+          android:paddingEnd="24dp"
+          android:paddingBottom="24dp">
+
+          <FrameLayout
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_marginBottom="18dp">
+
+            <View
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:alpha="0.14"
+              android:background="@drawable/bg_ai_avatar" />
+
+            <ImageView
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:padding="20dp"
+              android:src="@drawable/ic_ai_terminal"
+              app:tint="?attr/colorPrimary"
+              tools:ignore="ContentDescription" />
+          </FrameLayout>
+
+          <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/terminal_no_session"
+            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+            android:textColor="?attr/colorOnSurface"
+            android:textStyle="bold" />
+
+          <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginBottom="24dp"
             android:gravity="center"
-            android:padding="8dp"
-            android:visibility="visible">
+            android:text="@string/terminal_no_session_desc"
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardElevation="0dp"
-                app:cardCornerRadius="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp"
-                    android:gravity="center">
-
-                    <ImageView
-                        android:layout_width="80dp"
-                        android:layout_height="80dp"
-                        android:layout_marginBottom="16dp"
-                        android:src="@drawable/ic_add"
-                        android:tint="?attr/colorPrimary"
-                        android:alpha="0.6"
-                        tools:ignore="ContentDescription" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="No Terminal Session"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface"
-                        android:layout_marginBottom="8dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Create your first terminal session"
-                        android:textSize="14sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="24dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/create_terminal_button"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Initialize Terminal"
-                        app:icon="@android:drawable/ic_input_add"
-                        app:cornerRadius="8dp" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-        </LinearLayout>
-
-        <!-- Terminal Content -->
-        <LinearLayout
-            android:id="@+id/terminal_content"
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/create_terminal_button"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:layout_height="wrap_content"
+            android:text="@string/terminal_create_session"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_add" />
 
-            <!-- Tab Layout with Menu Button -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:background="?attr/colorSurface"
-                android:elevation="2dp">
-
-                <!-- Menu Button (Shows when rail is hidden) -->
-                <ImageView
-                    android:id="@+id/menu_button"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_menu_animated"
-                    android:tint="?attr/colorOnSurface"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:visibility="visible"
-                    android:contentDescription="Menu" />
-
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/session_tabs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:tabMode="scrollable"
-                    app:tabGravity="start" />
-
-            </LinearLayout>
-
-            <!-- Terminal View -->
-            <com.termux.view.TerminalView
-                android:id="@+id/terminal_view"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:padding="8dp"
-                android:textIsSelectable="true"
-                android:background="@drawable/filled_chip_background"
-                android:focusableInTouchMode="true"
-                android:scrollbars="vertical"
-                tools:ignore="UnusedAttribute" />
-
-            <!-- Extra Keys Bar (at bottom) -->
-            <include
-                android:id="@+id/extra_keys_include"
-                layout="@layout/view_terminal_toolbar_extra_keys_outer" />
-            
         </LinearLayout>
-      
-        <!-- Settings Content -->
-        <include
-          layout="@layout/fragment_terminal_sec_settings"/>
-
+      </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 
-    <!-- Navigation Rail (Overlays on top) -->
-    <com.google.android.material.navigationrail.NavigationRailView
-        android:id="@+id/navigation_rail"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:visibility="gone"
-        android:layout_gravity="start"
-        app:labelVisibilityMode="labeled"
-        android:elevation="4dp"
-        android:background="?attr/colorSurface"
-        app:menu="@menu/terminal_navigation_menu" />
+    <!-- Terminal aktif -->
+    <LinearLayout
+      android:id="@+id/terminal_content"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:orientation="vertical"
+      android:visibility="gone">
 
-</FrameLayout>
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        android:elevation="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+          android:id="@+id/menu_button"
+          android:layout_width="44dp"
+          android:layout_height="44dp"
+          android:background="?attr/selectableItemBackgroundBorderless"
+          android:contentDescription="@string/terminal_settings_title"
+          android:padding="11dp"
+          android:src="@drawable/ic_menu_animated"
+          android:tint="?attr/colorOnSurface"
+          android:visibility="visible" />
+
+        <com.google.android.material.tabs.TabLayout
+          android:id="@+id/session_tabs"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          app:tabGravity="start"
+          app:tabMode="scrollable" />
+
+      </LinearLayout>
+
+      <com.termux.view.TerminalView
+        android:id="@+id/terminal_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/filled_chip_background"
+        android:focusableInTouchMode="true"
+        android:padding="8dp"
+        android:scrollbars="vertical"
+        android:textIsSelectable="true"
+        tools:ignore="UnusedAttribute" />
+
+      <include
+        android:id="@+id/extra_keys_include"
+        layout="@layout/view_terminal_toolbar_extra_keys_outer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    </LinearLayout>
+
+    <!-- Pengaturan tampilan terminal -->
+    <include
+      layout="@layout/fragment_terminal_sec_settings"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent" />
+
+  </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

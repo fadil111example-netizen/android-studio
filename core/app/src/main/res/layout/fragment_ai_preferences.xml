@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:hint="AI Provider"
             android:layout_marginBottom="16dp"
-            app:startIconDrawable="@drawable/ic_ai"
+            app:startIconDrawable="@drawable/ic_ai_agent"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
             <AutoCompleteTextView

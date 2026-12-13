@@ -19,14 +19,27 @@ package com.tom.rv2ide.artificial.permissions
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.tom.rv2ide.preferences.internal.prefManager
+import com.tom.rv2ide.utils.ProjectHelper
+import java.io.File
 
 /*
  * @author Mohammed-baqer-null @ https://github.com/Mohammed-baqer-null
 */
 
+/**
+ * Menyimpan izin kerja agen AI.
+ *
+ * Dua hal yang diatur di sini:
+ *  - **Auto izinkan semua** ([isAutoApproveAll]): bila aktif, agen boleh membaca, menulis, menghapus,
+ *    dan menjalankan shell di direktori yang diizinkan tanpa bertanya. Bila nonaktif, agen harus
+ *    meminta konfirmasi lewat UI untuk setiap aksi yang mengubah berkas/menjalankan perintah.
+ *  - **Daftar direktori yang diizinkan** ([getAllowedDirectories]): root proyek selalu ditambahkan
+ *    otomatis; pengguna bisa menambah mis. `/storage/emulated/0`.
+ */
 class AIPermissionManager(private val context: Context) {
 
-    private val prefs: SharedPreferences = 
+    private val prefs: SharedPreferences =
         context.getSharedPreferences("ai_permissions", Context.MODE_PRIVATE)
 
     companion object {
@@ -34,121 +47,142 @@ class AIPermissionManager(private val context: Context) {
         private const val KEY_ALLOWED_DIRECTORIES = "allowed_directories"
         private const val KEY_REQUIRE_CONFIRMATION = "require_confirmation"
         private const val KEY_AUTO_BACKUP = "auto_backup"
+        private const val KEY_AUTO_APPROVE_ALL = "auto_approve_all"
+        private const val KEY_ALLOW_SHELL = "allow_shell"
+        private const val KEY_ALLOW_READ_ANYWHERE = "allow_read_anywhere"
+
+        /** Batas ukuran file yang boleh ditulis agen supaya tidak menghabiskan memori. */
+        const val MAX_WRITE_BYTES = 4 * 1024 * 1024
     }
 
-    /**
-     * Checks if file writing is enabled in the application's preferences.
-     *
-     * @return `true` if file writing is enabled, `false` otherwise.
-     */
-    // Check if AI has permission to write files
-    fun isFileWriteEnabled(): Boolean {
-        return prefs.getBoolean(KEY_FILE_WRITE_ENABLED, false)
-    }
+    // ------------------------------------------------------------------ tulis berkas
 
-    /**
-     * Enables or disables file writing to persistent storage.
-     *
-     * @param enabled `true` to enable file writing, `false` to disable.
-     */
-    // Enable/disable file writing
+    /** Apakah agen boleh mengubah berkas sama sekali. */
+    fun isFileWriteEnabled(): Boolean = prefs.getBoolean(KEY_FILE_WRITE_ENABLED, true)
+
     fun setFileWriteEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_FILE_WRITE_ENABLED, enabled).apply()
     }
 
+    // ------------------------------------------------------------------ auto izinkan
+
+    /** Toggle "auto izinkan semua" di pengaturan AI Agent. */
+    fun isAutoApproveAll(): Boolean = prefs.getBoolean(KEY_AUTO_APPROVE_ALL, false)
+
+    fun setAutoApproveAll(enabled: Boolean) {
+        prefs.edit()
+            .putBoolean(KEY_AUTO_APPROVE_ALL, enabled)
+            // Auto izinkan berarti juga tidak perlu konfirmasi per aksi.
+            .putBoolean(KEY_REQUIRE_CONFIRMATION, !enabled)
+            .apply()
+    }
+
+    /** Apakah agen boleh menjalankan perintah shell. */
+    fun isShellAllowed(): Boolean = prefs.getBoolean(KEY_ALLOW_SHELL, true)
+
+    fun setShellAllowed(allowed: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_SHELL, allowed).apply()
+    }
+
+    /** Apakah baca file di luar direktori yang diizinkan diperbolehkan (mis. /storage/emulated/0). */
+    fun isReadAnywhereAllowed(): Boolean = prefs.getBoolean(KEY_ALLOW_READ_ANYWHERE, false)
+
+    fun setReadAnywhereAllowed(allowed: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_READ_ANYWHERE, allowed).apply()
+    }
+
+    // ------------------------------------------------------------------ konfirmasi
+
     /**
-     * Checks if confirmation is required before writing data.
-     * @return `true` if confirmation is required, `false` otherwise.
+     * Apakah aksi yang mengubah berkas/menjalankan shell harus dikonfirmasi pengguna.
+     * Bernilai `false` bila auto izinkan aktif.
      */
-    // Check if confirmation is required before writing
     fun requiresConfirmation(): Boolean {
+        if (isAutoApproveAll()) return false
         return prefs.getBoolean(KEY_REQUIRE_CONFIRMATION, true)
     }
 
-    /**
-     * Sets whether confirmation is required for certain actions.
-     *
-     * @param required `true` if confirmation should be required, `false` otherwise.
-     */
-    // Set confirmation requirement
     fun setRequireConfirmation(required: Boolean) {
         prefs.edit().putBoolean(KEY_REQUIRE_CONFIRMATION, required).apply()
     }
 
-    /**
-     * Checks if auto backup is enabled in preferences.
-     * @return `true` if auto backup is enabled, `false` otherwise.
-     */
-    // Check if auto backup is enabled
-    fun isAutoBackupEnabled(): Boolean {
-        return prefs.getBoolean(KEY_AUTO_BACKUP, true)
-    }
+    // ------------------------------------------------------------------ backup
 
-    /**
-     * Sets whether automatic backups are enabled.
-     *
-     * @param enabled `true` to enable automatic backups, `false` to disable.
-     */
-    // Set auto backup
+    fun isAutoBackupEnabled(): Boolean = prefs.getBoolean(KEY_AUTO_BACKUP, true)
+
     fun setAutoBackup(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_BACKUP, enabled).apply()
     }
 
-    /**
-     * Retrieves the set of allowed directories from preferences.
-     * @return A set of strings representing the allowed directories. Returns an empty set if no directories are allowed.
-     */
-    // Get allowed directories
-    fun getAllowedDirectories(): Set<String> {
-        return prefs.getStringSet(KEY_ALLOWED_DIRECTORIES, setOf()) ?: setOf()
-    }
+    // ------------------------------------------------------------------ direktori
 
-    /**
-     * Adds a directory to the list of allowed directories.
-     *
-     * @param path The path of the directory to add.
-     */
-    // Add allowed directory
+    fun getAllowedDirectories(): Set<String> = prefs.getStringSet(KEY_ALLOWED_DIRECTORIES, emptySet()) ?: emptySet()
+
     fun addAllowedDirectory(path: String) {
         val current = getAllowedDirectories().toMutableSet()
-        current.add(path)
+        current.add(normalize(path))
         prefs.edit().putStringSet(KEY_ALLOWED_DIRECTORIES, current).apply()
     }
 
-    /**
-     * Removes a directory from the list of allowed directories.
-     *
-     * @param path The path of the directory to remove.
-     */
-    // Remove allowed directory
     fun removeAllowedDirectory(path: String) {
         val current = getAllowedDirectories().toMutableSet()
-        current.remove(path)
+        current.remove(normalize(path))
         prefs.edit().putStringSet(KEY_ALLOWED_DIRECTORIES, current).apply()
     }
 
-    /**
-     * Checks if the given file path is allowed based on configured write settings and allowed directories.
-     *
-     * @param filePath The file path to check.
-     * @return `true` if the path is allowed, `false` otherwise.
-     */
-    // Check if a file path is allowed
+    fun setAllowedDirectories(dirs: Collection<String>) {
+        prefs.edit().putStringSet(KEY_ALLOWED_DIRECTORIES, dirs.map { normalize(it) }.toSet()).apply()
+    }
+
+    private fun normalize(path: String): String =
+        try {
+            File(path).canonicalPath.trimEnd('/')
+        } catch (e: Throwable) {
+            path.trimEnd('/')
+        }
+
+    /** Apakah `path` berada di dalam salah satu direktori yang diizinkan (atau root proyek). */
     fun isPathAllowed(filePath: String): Boolean {
-        if (!isFileWriteEnabled()) return false
-        
-        val allowedDirs = getAllowedDirectories()
-        if (allowedDirs.isEmpty()) return false
-        
-        return allowedDirs.any { allowedDir ->
-            filePath.startsWith(allowedDir)
+        // "Auto izinkan semua" berarti seluruh berkas boleh diakses tanpa cek direktori.
+        if (isAutoApproveAll()) return true
+        val target = normalize(filePath)
+        val dirs = effectiveDirectories()
+        if (dirs.isEmpty()) return false
+        return dirs.any { dir ->
+            val d = normalize(dir)
+            target == d || target.startsWith("$d/")
         }
     }
 
     /**
-     * Clears all stored permissions from shared preferences.
+     * Direktori yang benar-benar dipakai: daftar tersimpan + root proyek aktif.
+     * Root proyek selalu boleh supaya agen bisa langsung bekerja tanpa setup tambahan.
      */
-    // Clear all permissions
+    private fun effectiveDirectories(): Set<String> {
+        val out = getAllowedDirectories().toMutableSet()
+        try {
+            val root = ProjectHelper.getProjectRoot()
+            if (root != null && root.exists()) {
+                out.add(normalize(root.absolutePath))
+                return out
+            }
+        } catch (e: Throwable) {
+            // proyek belum dibuka
+        }
+        // Proyek belum dibuka: izinkan folder proyek default supaya sesi agen tetap bisa dipakai.
+        try {
+            val projects = com.tom.rv2ide.utils.Environment.PROJECTS_DIR
+            if (projects != null && projects.exists()) out.add(normalize(projects.absolutePath))
+        } catch (e: Throwable) {}
+        return out
+    }
+
+    /** Apakah `path` boleh ditulis: harus diizinkan dan (auto izinkan atau tulis diaktifkan). */
+    fun canWrite(filePath: String): Boolean = isFileWriteEnabled() && isPathAllowed(filePath)
+
+    /** Apakah `path` boleh dibaca. */
+    fun canRead(filePath: String): Boolean = isReadAnywhereAllowed() || isPathAllowed(filePath)
+
     fun clearAllPermissions() {
         prefs.edit().clear().apply()
     }

@@ -1,5 +1,6 @@
 package com.tom.rv2ide.fragments.sidebar
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,10 +18,11 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import com.tom.rv2ide.R
+import com.tom.rv2ide.activities.AgentChatActivity
+import com.tom.rv2ide.activities.AgentSettingsActivity
 import com.tom.rv2ide.adapters.ViewPagerAdapter
 import com.tom.rv2ide.artificial.agents.AIAgentManager
 import com.tom.rv2ide.artificial.agents.Agents
-import com.tom.rv2ide.fragments.ChatFragment
 import com.tom.rv2ide.fragments.AIHistoryFragment
 import com.tom.rv2ide.managers.NavigationRailManager
 import com.tom.rv2ide.managers.CodeCompletionManager
@@ -99,7 +101,7 @@ class ArtificialFragment(
     }
     
     private fun setupViewPager() {
-        val adapter = ViewPagerAdapter(requireActivity(), aiAgent)
+        val adapter = ViewPagerAdapter(requireActivity())
         viewPager.adapter = adapter
         viewPager.offscreenPageLimit = 1
         viewPager.isUserInputEnabled = true
@@ -146,10 +148,8 @@ class ArtificialFragment(
         navigationRail.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_chat -> {
-                    if (contentContainer.visibility == View.VISIBLE) {
-                        showMainContent()
-                    }
-                    viewPager.currentItem = 0
+                    // Chat penuh (layar sendiri) supaya lega dan bisa jalan di latar belakang.
+                    openAgentChat()
                     navigationRailManager.collapse()
                     true
                 }
@@ -163,35 +163,27 @@ class ArtificialFragment(
         }
     }
     
-    private fun getCurrentChatFragment(): ChatFragment? {
-        val fragments = childFragmentManager.fragments
-        return fragments.find { it is ChatFragment && it.isVisible } as? ChatFragment
+    /** Buka layar pengaturan AI Agent yang baru (penyedia, model, izin, MCP). */
+    private fun openAIPreferences() {
+        try {
+            startActivity(Intent(requireContext(), AgentSettingsActivity::class.java))
+        } catch (e: Throwable) {
+            Snackbar.make(requireView(), e.message ?: "Gagal membuka pengaturan", Snackbar.LENGTH_SHORT).show()
+        }
     }
 
-    private fun openAIPreferences() {
-        val chatFragment = getCurrentChatFragment()
-        val completionManager = chatFragment?.getCodeCompletionManager()
-        
-        val preferencesFragment = AIPreferencesFragment(
-            aiAgent,
-            agents,
-            completionManager
-        )
-        
-        val slideIn = AnimationUtils.loadAnimation(requireContext(), android.R.anim.slide_in_left)
-        val slideOut = AnimationUtils.loadAnimation(requireContext(), android.R.anim.slide_out_right)
-        
-        viewPager.startAnimation(slideOut)
-        viewPager.visibility = View.GONE
-        tabLayout.visibility = View.GONE
-        
-        contentContainer.visibility = View.VISIBLE
-        contentContainer.startAnimation(slideIn)
-        backPressedCallback.isEnabled = true
-        
-        childFragmentManager.commit {
-            replace(R.id.contentContainer, preferencesFragment)
-            addToBackStack("ai_preferences")
+    /** Buka layar chat penuh. Sesi yang sedang berjalan tetap tersambung. */
+    private fun openAgentChat() {
+        try {
+            val root =
+                try {
+                    com.tom.rv2ide.utils.ProjectHelper.getProjectRoot()
+                } catch (e: Throwable) {
+                    null
+                }
+            startActivity(AgentChatActivity.intent(requireContext(), root))
+        } catch (e: Throwable) {
+            Snackbar.make(requireView(), e.message ?: "Gagal membuka chat", Snackbar.LENGTH_SHORT).show()
         }
     }
 

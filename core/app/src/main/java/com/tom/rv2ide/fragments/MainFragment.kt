@@ -148,6 +148,8 @@ class MainFragment : BaseFragment() {
                   startActivity(
                       Intent(requireActivity(), com.tom.rv2ide.activities.PlatformInstallerActivity::class.java)
                   )
+              MainScreenAction.ACTION_AI_CHAT ->
+                  startActivity(com.tom.rv2ide.activities.AgentChatActivity.intent(requireContext(), projectRootOrNull()))
               MainScreenAction.ACTION_DOCS -> BaseApplication.getBaseInstance().openDocs()
             }
           }
@@ -175,6 +177,13 @@ class MainFragment : BaseFragment() {
     super.onDestroyView()
     binding = null
   }
+
+  private fun projectRootOrNull(): java.io.File? =
+      try {
+        com.tom.rv2ide.utils.ProjectHelper.getProjectRoot()
+      } catch (e: Throwable) {
+        null
+      }
 
   private fun showProjectsBottomSheet() {
     val bottomSheet = BottomSheetDialog(requireContext())

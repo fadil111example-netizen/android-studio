@@ -108,6 +108,19 @@
       android:exported="false"
       android:name=".activities.MainActivity"
       android:theme="@style/Theme.AndroidIDE" />
+
+    <activity
+      android:exported="false"
+      android:name=".activities.AgentChatActivity"
+      android:parentActivityName=".activities.MainActivity"
+      android:theme="@style/Theme.AndroidIDE"
+      android:windowSoftInputMode="adjustResize" />
+
+    <activity
+      android:exported="false"
+      android:name=".activities.AgentSettingsActivity"
+      android:parentActivityName=".activities.MainActivity"
+      android:theme="@style/Theme.AndroidIDE" />
     <activity
       android:configChanges="orientation|screenSize"
       android:launchMode="singleTop"

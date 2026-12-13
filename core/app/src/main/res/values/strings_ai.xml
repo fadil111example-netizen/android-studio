@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  This file is part of AndroidCodeStudio.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<resources>
+  <!-- Layar chat AI Agent -->
+  <string name="ai_chat_title">AI Agent</string>
+  <string name="ai_chat_subtitle_ready">%1$s · %2$s</string>
+  <string name="ai_chat_hint">Tulis permintaan… mis. “perbaiki error di MainActivity”</string>
+  <string name="ai_chat_send">Kirim</string>
+  <string name="ai_chat_stop">Hentikan</string>
+  <string name="ai_chat_new_session">Sesi baru</string>
+  <string name="ai_chat_sessions">Riwayat sesi</string>
+  <string name="ai_chat_empty_title">Siap membantu proyekmu</string>
+  <string name="ai_chat_empty_desc">Minta agen membaca kode, menemukan sumber error, menulis patch, dan menjalankan build. Semua perubahan ditampilkan langkah demi langkah.</string>
+  <string name="ai_chat_empty_tip_1">Cari sumber error</string>
+  <string name="ai_chat_empty_tip_2">Tulis fitur baru</string>
+  <string name="ai_chat_empty_tip_3">Rapikan UI</string>
+  <string name="ai_chat_empty_tip_4">Audit proyek</string>
+  <string name="ai_chat_remembered">Ingatan percakapan aktif</string>
+  <string name="ai_chat_running">Agen bekerja…</string>
+  <string name="ai_chat_stopped">Dihentikan</string>
+  <string name="ai_chat_you">Kamu</string>
+  <string name="ai_chat_agent">Agen</string>
+  <string name="ai_chat_reasoning">Penalaran</string>
+  <string name="ai_chat_tool_running">Menjalankan…</string>
+  <string name="ai_chat_tool_ok">Selesai</string>
+  <string name="ai_chat_tool_fail">Gagal</string>
+  <string name="ai_chat_open_file">Buka berkas</string>
+  <string name="ai_chat_copy">Salin</string>
+  <string name="ai_chat_copied">Disalin</string>
+  <string name="ai_chat_reasoning_effort">Reasoning</string>
+  <string name="ai_chat_model">Model</string>
+  <string name="ai_chat_no_provider">Atur penyedia AI dulu</string>
+  <string name="ai_chat_open_settings">Pengaturan AI</string>
+  <string name="ai_chat_session_deleted">Sesi dihapus</string>
+  <string name="ai_chat_delete_session">Hapus sesi</string>
+  <string name="ai_chat_files_changed">Berkas diubah</string>
+  <string name="ai_chat_dismiss">Tutup</string>
+  <string name="close">Tutup</string>
+
+  <!-- Pengaturan AI Agent -->
+  <string name="ai_settings_title">Pengaturan AI Agent</string>
+  <string name="ai_settings_providers">Penyedia &amp; model</string>
+  <string name="ai_settings_add_provider">Tambah penyedia</string>
+  <string name="ai_settings_edit_provider">Ubah penyedia</string>
+  <string name="ai_settings_name">Nama</string>
+  <string name="ai_settings_base_url">Base URL (akhiri dengan /v1)</string>
+  <string name="ai_settings_api_key">API key</string>
+  <string name="ai_settings_style">Gaya API</string>
+  <string name="ai_settings_fetch_models">Ambil daftar model</string>
+  <string name="ai_settings_test">Tes koneksi</string>
+  <string name="ai_settings_save">Simpan</string>
+  <string name="ai_settings_delete">Hapus</string>
+  <string name="ai_settings_search_model">Cari model…</string>
+  <string name="ai_settings_models_count">%1$d model</string>
+  <string name="ai_settings_free">gratis</string>
+  <string name="ai_settings_auto_approve">Auto izinkan semua</string>
+  <string name="ai_settings_auto_approve_desc">Izinkan agen membaca, menulis, dan menjalankan perintah tanpa bertanya setiap kali.</string>
+  <string name="ai_settings_allow_shell">Izinkan perintah shell</string>
+  <string name="ai_settings_allow_shell_desc">Agen boleh menjalankan perintah seperti gradle, git, atau ls di dalam proyek.</string>
+  <string name="ai_settings_allow_read">Baca di luar proyek</string>
+  <string name="ai_settings_allow_read_desc">Mis. membaca berkas di /storage/emulated/0 selain folder proyek.</string>
+  <string name="ai_settings_allowed_dirs">Direktori yang diizinkan</string>
+  <string name="ai_settings_add_dir">Tambah direktori</string>
+  <string name="ai_settings_reasoning">Reasoning effort</string>
+  <string name="ai_settings_reasoning_desc">Semakin tinggi, semakin teliti tetapi lebih lambat.</string>
+  <string name="ai_settings_mcp">MCP server</string>
+  <string name="ai_settings_mcp_desc">Hubungkan server Model Context Protocol (JSON-RPC over HTTP).</string>
+  <string name="ai_settings_provider_saved">Penyedia disimpan</string>
+  <string name="ai_settings_test_ok">Koneksi berhasil</string>
+  <string name="ai_settings_test_fail">Gagal: %1$s</string>
+  <string name="ai_settings_fetching">Mengambil model…</string>
+  <string name="ai_settings_fetched">%1$d model ditemukan</string>
+  <string name="ai_settings_no_models">Tidak ada model. Cek base URL &amp; API key.</string>
+  <string name="ai_settings_preset">Preset cepat</string>
+  <string name="ai_settings_advanced">Lanjutan</string>
+
+  <!-- Tambahan untuk AgentSettingsActivity -->
+  <string name="ai_sidebar_subtitle">Agen kode &amp; perbaikan error</string>
+  <string name="ai_sidebar_open_chat">Buka chat penuh</string>
+  <string name="terminal_no_session">Belum ada sesi terminal</string>
+  <string name="terminal_no_session_desc">Buat sesi pertama untuk menjalankan Gradle, git, dan perintah lain langsung di perangkat.</string>
+  <string name="terminal_create_session">Mulai terminal</string>
+  <string name="terminal_settings_title">Tampilan terminal</string>
+  <string name="terminal_settings_text_size">Ukuran teks</string>
+  <string name="terminal_settings_hide_keys">Sembunyikan bilah tombol tambahan</string>
+
+  <!-- Layar-layar perkakas -->
+  <string name="web_studio_title">Web Studio</string>
+  <string name="web_studio_subtitle">HTML · CSS · JS · Node · Python · PHP</string>
+  <string name="doctor_title">Dokter Proyek</string>
+  <string name="doctor_subtitle">Periksa sistem · perbaiki Gradle · bersihkan cache</string>
+  <string name="github_title">GitHub</string>
+  <string name="ai_sidebar_title">AI Agent</string>
+  <string name="ai_settings_ready">Agen siap dipakai</string>
+  <string name="ai_settings_not_ready">Belum siap</string>
+  <string name="ai_settings_auto_approve_on">Auto izinkan semua aktif</string>
+  <string name="ai_settings_default_provider">Pakai penyedia ini</string>
+  <string name="ai_settings_no_provider">Belum ada penyedia. Tambah satu di bawah.</string>
+  <string name="ai_settings_no_dir">Belum ada direktori tambahan.</string>
+  <string name="ai_settings_project_root">root proyek (otomatis)</string>
+  <string name="ai_settings_dir_missing">Folder tidak ditemukan: %1$s</string>
+  <string name="ai_settings_dir_added">Direktori ditambahkan</string>
+  <string name="ai_settings_need_url">Base URL belum diisi.</string>
+  <string name="ai_settings_need_url_model">Isi base URL dan model dulu.</string>
+  <string name="ai_settings_url_hint">Umumnya base URL diakhiri /v1.</string>
+  <string name="ai_settings_testing">Menguji…</string>
+  <string name="ai_settings_no_match">Tidak ada model yang cocok.</string>
+  <string name="ai_settings_filter_all">Semua</string>
+  <string name="ai_settings_no_mcp">Belum ada server MCP.</string>
+  <string name="ai_settings_mcp_headers">Header tambahan (satu per baris: Nama: nilai)</string>
+  <string name="ai_settings_mcp_enabled">Aktifkan server ini</string>
+  <string name="ai_settings_mcp_ok">Terhubung, %1$d tool</string>
+  <string name="ai_settings_memory_title">Memori proyek</string>
+  <string name="ai_settings_skills_title">Skill tersimpan</string>
+  <string name="ai_settings_need_project">Buka proyek dulu.</string>
+  <string name="ai_settings_empty">Belum ada isi.</string>
+  <string name="ai_history_empty">Belum ada sesi. Buka chat lalu kirim permintaan pertama.</string>
+</resources>

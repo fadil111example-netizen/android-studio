@@ -56,10 +56,9 @@ class AIAgentManager(private val context: Context) {
         DeepSeek.registerAgent()
         LocalLLM.registerAgent()
         com.tom.rv2ide.artificial.agents.custom.CustomProviders.registerAll()
-        
-        permissionManager.setFileWriteEnabled(true)
-        permissionManager.setRequireConfirmation(false)
-        
+
+        // Izin TIDAK dipaksa di sini. Pengguna mengaturnya sendiri lewat "Auto izinkan semua"
+        // di Pengaturan AI Agent; agen baru boleh menulis setelah pengguna memberi izin.
         if (!setProvider(currentProviderId)) {
             // Penyedia tersimpan belum siap (mis. kunci kosong): pakai penyedia lain yang sudah punya kunci.
             val fallback = AIAgentRegistry.getAvailableProviders().firstOrNull { id ->

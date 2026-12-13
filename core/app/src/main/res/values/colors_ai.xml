@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~  This file is part of AndroidCodeStudio.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<resources>
+  <!-- Palet AI Agent: hijau-teal selaras dengan tema utama aplikasi -->
+  <color name="ai_accent">#14B86B</color>
+  <color name="ai_accent_dark">#0F7A52</color>
+  <color name="ai_deep">#0B2B3A</color>
+  <color name="ai_deep_soft">#0D5A4B</color>
+
+  <color name="ai_user_bubble">#1A14B86B</color>
+  <color name="ai_user_bubble_stroke">#4D14B86B</color>
+  <color name="ai_agent_bubble">#0D000000</color>
+  <color name="ai_tool_card">#0A0B2B3A</color>
+  <color name="ai_tool_card_stroke">#260B2B3A</color>
+
+  <color name="ai_danger">#E5484D</color>
+  <color name="ai_warning">#F5A524</color>
+  <color name="ai_ok">#2FBF71</color>
+
+  <color name="ai_code_bg">#0F0B2B3A</color>
+  <color name="ai_scrim">#66000000</color>
+  <color name="ai_input_bar">#F7FBF8</color>
+  <color name="ai_input_bar_dark">#101613</color>
+</resources>
