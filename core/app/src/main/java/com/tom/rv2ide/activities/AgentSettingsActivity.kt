@@ -454,6 +454,7 @@ class AgentSettingsActivity : AppCompatActivity() {
     }
 
     fun apply() {
+      if (list.isComputingLayout) return
       val q = (search.text?.toString() ?: "").trim().lowercase()
       val filtered =
           models.filter { m ->
@@ -467,8 +468,17 @@ class AgentSettingsActivity : AppCompatActivity() {
       progress.visibility = View.GONE
     }
 
-    val chipAll = Chip(this).apply { text = getString(R.string.ai_settings_filter_all); isCheckable = true; isChecked = true }
-    val chipFree = Chip(this).apply { text = getString(R.string.ai_settings_free); isCheckable = true }
+    val chipAll =
+        Chip(this).apply {
+          text = getString(R.string.ai_settings_filter_all)
+          isCheckable = true
+          isChecked = true
+        }
+    val chipFree =
+        Chip(this).apply {
+          text = getString(R.string.ai_settings_free)
+          isCheckable = true
+        }
     filterGroup.addView(chipAll)
     filterGroup.addView(chipFree)
     chipFree.setOnClickListener {
@@ -496,11 +506,18 @@ class AgentSettingsActivity : AppCompatActivity() {
 
     apply()
 
-    MaterialAlertDialogBuilder(this)
-        .setTitle(getString(R.string.ai_chat_model) + " · " + getString(R.string.ai_settings_models_count, models.size))
-        .setView(view)
-        .setNegativeButton(android.R.string.cancel, null)
-        .show()
+    val dialog =
+        MaterialAlertDialogBuilder(this)
+            .setTitle(
+                getString(R.string.ai_chat_model) + " · " +
+                    getString(R.string.ai_settings_models_count, models.size)
+            )
+            .setView(view)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+    adapter.onPicked = { dialog.dismiss() }
+    dialog.show()
   }
 
   /** Adapter ringan untuk daftar model di dialog. */
@@ -511,6 +528,9 @@ class AgentSettingsActivity : AppCompatActivity() {
 
     private val items = ArrayList<ModelInfo>()
     private var selected = current
+
+    /** Dipanggil setelah item dipilih, dipakai dialog untuk menutup dirinya. */
+    var onPicked: (() -> Unit)? = null
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
       val name: TextView = view.findViewById(R.id.modelName)
@@ -540,6 +560,7 @@ class AgentSettingsActivity : AppCompatActivity() {
         selected = m.id
         notifyDataSetChanged()
         onPick(m)
+        onPicked?.invoke()
       }
     }
   }

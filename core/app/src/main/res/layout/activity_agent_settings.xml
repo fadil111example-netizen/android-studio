@@ -16,35 +16,33 @@
   ~   along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
   -->
 
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="?attr/colorSurface">
-
-  <com.google.android.material.appbar.AppBarLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?attr/colorSurface">
+  android:background="?attr/colorSurface"
+  android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
       android:id="@+id/toolbar"
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize"
+      android:background="?attr/colorSurface"
+      android:elevation="2dp"
       app:navigationIcon="@drawable/ic_arrow_back"
       app:title="@string/ai_settings_title"
       app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
-  </com.google.android.material.appbar.AppBarLayout>
 
-  <androidx.core.widget.NestedScrollView
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:paddingStart="14dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="28dp">
+    <androidx.core.widget.NestedScrollView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:clipToPadding="false"
+      android:paddingStart="14dp"
+      android:paddingTop="6dp"
+      android:paddingEnd="14dp"
+      android:paddingBottom="28dp">
 
     <LinearLayout
       android:layout_width="match_parent"
@@ -55,10 +53,11 @@
       <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@drawable/bg_ai_tool_card"
+        app:cardBackgroundColor="@color/ai_tool_card"
         app:cardCornerRadius="20dp"
         app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        app:strokeColor="@color/ai_tool_card_stroke"
+        app:strokeWidth="1dp">
 
         <LinearLayout
           android:layout_width="match_parent"
@@ -379,4 +378,4 @@
         android:text="@string/ai_settings_mcp" />
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

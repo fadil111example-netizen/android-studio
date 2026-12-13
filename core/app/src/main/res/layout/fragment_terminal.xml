@@ -179,9 +179,11 @@
 
     <!-- Pengaturan tampilan terminal -->
     <include
+      android:id="@+id/settings_content"
       layout="@layout/fragment_terminal_sec_settings"
       android:layout_width="match_parent"
-      android:layout_height="match_parent" />
+      android:layout_height="match_parent"
+      android:visibility="gone" />
 
   </LinearLayout>
 

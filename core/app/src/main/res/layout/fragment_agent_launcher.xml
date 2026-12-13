@@ -23,8 +23,9 @@
       android:layout_height="wrap_content"
       app:cardCornerRadius="20dp"
       app:cardElevation="0dp"
-      app:strokeWidth="0dp"
-      app:cardBackgroundColor="@drawable/bg_ai_tool_card">
+      app:strokeColor="@color/ai_tool_card_stroke"
+      app:strokeWidth="1dp"
+      app:cardBackgroundColor="@color/ai_tool_card">
 
       <LinearLayout
         android:layout_width="match_parent"
