@@ -183,6 +183,52 @@
     </LinearLayout>
   </FrameLayout>
 
+  <!-- Status agen: muncul saat berpikir/bekerja -->
+  <LinearLayout
+    android:id="@+id/agentStatusBar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_ai_attachment"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="9dp"
+    android:visibility="gone">
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+      android:id="@+id/statusSpinner"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="12dp"
+      app:indicatorColor="@color/ai_accent"
+      app:indicatorSize="16dp"
+      app:trackThickness="2dp" />
+
+    <TextView
+      android:id="@+id/statusText"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/ai_status_thinking"
+      android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+      android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/stopButton"
+      style="@style/Widget.Material3.Button.TextButton"
+      android:layout_width="wrap_content"
+      android:layout_height="36dp"
+      android:text="@string/ai_chat_stop"
+      android:textColor="@color/ai_danger"
+      app:icon="@drawable/ic_ai_stop"
+      app:iconSize="16dp"
+      app:iconTint="@color/ai_danger" />
+  </LinearLayout>
+
   <!-- Bar masukan -->
   <LinearLayout
     android:id="@+id/composer"
@@ -195,6 +241,24 @@
     android:paddingTop="6dp"
     android:paddingEnd="10dp"
     android:paddingBottom="10dp">
+
+    <!-- Lampiran yang akan dikirim bersama pesan -->
+    <HorizontalScrollView
+      android:id="@+id/attachmentBar"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingStart="6dp"
+      android:paddingEnd="6dp"
+      android:paddingBottom="4dp"
+      android:scrollbars="none"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:id="@+id/attachmentList"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <LinearLayout
       android:layout_width="match_parent"
@@ -261,6 +325,18 @@
         android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
         android:textColor="?attr/colorOnSurface"
         android:textColorHint="?attr/colorOnSurfaceVariant" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/attachButton"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:contentDescription="@string/ai_attach_add"
+        app:icon="@drawable/ic_ai_plus"
+        app:iconSize="22dp"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
 
       <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/sendButton"

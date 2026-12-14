@@ -49,6 +49,8 @@ data class Turn(
     val steps: MutableList<Step> = mutableListOf(),
     var done: Boolean = false,
     val startedAt: Long = System.currentTimeMillis(),
+    /** Ringkasan lampiran untuk ditampilkan ulang saat sesi dimuat. */
+    val attachments: MutableList<ChatAttachment> = mutableListOf(),
 )
 
 /** Sesi percakapan agen, dipersist ke disk agar tetap hidup saat layar ditutup. */
@@ -84,10 +86,32 @@ class AgentSession(
                     .put("at", s.at)
             )
           }
-          arr.put(JSONObject().put("user", t.user).put("done", t.done).put("startedAt", t.startedAt).put("steps", st))
+          arr.put(
+              JSONObject()
+                  .put("user", t.user)
+                  .put("done", t.done)
+                  .put("startedAt", t.startedAt)
+                  .put("steps", st)
+                  .put("attachments", attachmentsJson(t))
+          )
         }
         put("turns", arr)
       }
+
+  /** Lampiran disimpan sebagai metadata ringan (tanpa base64 gambar agar berkas sesi tetap kecil). */
+  private fun attachmentsJson(t: Turn): JSONArray {
+    val a = JSONArray()
+    t.attachments.forEach { at ->
+      a.put(
+          JSONObject()
+              .put("name", at.name)
+              .put("kind", at.kind.name)
+              .put("bytes", at.bytes)
+              .put("entries", at.entries)
+      )
+    }
+    return a
+  }
 
   companion object {
     fun fromJson(o: JSONObject): AgentSession {
@@ -105,6 +129,26 @@ class AgentSession(
         for (i in 0 until turns.length()) {
           val to = turns.optJSONObject(i) ?: continue
           val t = Turn(to.optString("user"), done = to.optBoolean("done", true), startedAt = to.optLong("startedAt"))
+          val atts = to.optJSONArray("attachments")
+          if (atts != null) {
+            for (k in 0 until atts.length()) {
+              val ao = atts.optJSONObject(k) ?: continue
+              val kind =
+                  try {
+                    ChatAttachment.Kind.valueOf(ao.optString("kind", "FILE"))
+                  } catch (e: Throwable) {
+                    ChatAttachment.Kind.FILE
+                  }
+              t.attachments.add(
+                  ChatAttachment(
+                      name = ao.optString("name"),
+                      kind = kind,
+                      bytes = ao.optInt("bytes"),
+                      entries = ao.optInt("entries"),
+                  )
+              )
+            }
+          }
           val steps = to.optJSONArray("steps")
           if (steps != null) {
             for (j in 0 until steps.length()) {

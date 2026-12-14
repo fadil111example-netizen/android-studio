@@ -205,11 +205,19 @@ object AgentRuntime {
   /**
    * Kirim permintaan pengguna. Aman dipanggil dari UI: seluruh kerja berat berjalan di scope
    * runtime, bukan scope lifecycle layar.
+   *
+   * [attachments] berisi berkas/gambar/folder/ZIP yang sudah dibaca oleh [AttachmentReader].
    */
-  fun send(ctx: Context, session: AgentSession, userText: String) {
+  fun send(
+      ctx: Context,
+      session: AgentSession,
+      userText: String,
+      attachments: List<ChatAttachment> = emptyList(),
+  ) {
     val appCtx = ctx.applicationContext
     val turnIndex = session.turns.size
     val turn = Turn(user = userText)
+    turn.attachments.addAll(attachments)
     session.turns.add(turn)
     session.updatedAt = System.currentTimeMillis()
     _current.value = session
@@ -262,7 +270,10 @@ object AgentRuntime {
         ToolExecutor(root, perms, { path, summary ->
           scope.launch { _events.emit(AgentEvent.FileChanged(path, summary)) }
         }) { name, args ->
-          McpClient.route(name, args)
+          // Server MCP milik pengguna tetap diprioritaskan; REA dipakai bila tidak ada yang cocok.
+          val fromUser = runCatching { McpClient.route(name, args) }.getOrNull()
+          if (fromUser != null && !fromUser.startsWith("ERROR: server MCP")) fromUser
+          else ReaBridge.route(name, args, root)
         }
 
     val tools = ToolSpecs.all()
@@ -272,6 +283,11 @@ object AgentRuntime {
       for (i in 0 until mcp.length()) tools.put(mcp.getJSONObject(i))
     } catch (e: Throwable) {
       // Server MCP bermasalah tidak boleh menggagalkan giliran.
+    }
+    // Tool REA (reverse engineering) ditambahkan di atas MCP pengguna, tidak menimpanya.
+    runCatching {
+      val rea = ReaBridge.toolSpecs()
+      for (i in 0 until rea.length()) tools.put(rea.getJSONObject(i))
     }
     val system =
         AgentPrompt.system(root, perms.isAutoApproveAll(), perms.isShellAllowed())
@@ -285,7 +301,7 @@ object AgentRuntime {
       val answer = t.steps.filter { it.kind == Step.Kind.TEXT }.joinToString("") { it.text }
       if (answer.isNotBlank()) history.add(ChatMessage("assistant", answer))
     }
-    history.add(ChatMessage("user", turn.user))
+    history.add(buildUserMessage(turn))
 
     _events.emit(AgentEvent.Started(session.id, turnIndex))
 
@@ -408,6 +424,41 @@ object AgentRuntime {
 
   /** Penanda bahwa pengguna sudah menyetujui semua untuk sesi ini (dipakai dialog izin). */
   private val approvedSessions = HashSet<String>()
+
+  /**
+   * Gabungkan teks pengguna dengan isi lampiran menjadi satu pesan model.
+   *
+   * Gambar dikirim sebagai bagian gambar (vision); berkas/ZIP/folder dikirim sebagai teks
+   * berstruktur agar model bisa langsung membacanya tanpa tool tambahan.
+   */
+  private fun buildUserMessage(turn: Turn): ChatMessage {
+    val images = turn.attachments.mapNotNull { it.imageBase64 }
+    if (turn.attachments.isEmpty()) {
+      return ChatMessage("user", turn.user, images = images)
+    }
+    val sb = StringBuilder()
+    sb.appendLine(turn.user)
+    sb.appendLine()
+    sb.appendLine("--- LAMPIRAN DARI PENGGUNA (${turn.attachments.size}) ---")
+    turn.attachments.forEach { at ->
+      val label =
+          when (at.kind) {
+            ChatAttachment.Kind.IMAGE -> "GAMBAR"
+            ChatAttachment.Kind.ARCHIVE -> "ARSIP/ZIP"
+            ChatAttachment.Kind.FOLDER -> "FOLDER"
+            ChatAttachment.Kind.FILE -> "BERKAS"
+          }
+      sb.appendLine()
+      sb.appendLine("### $label: ${at.name}${if (at.sizeLabel.isNotBlank()) " (${at.sizeLabel})" else ""}")
+      when {
+        at.kind == ChatAttachment.Kind.IMAGE ->
+            sb.appendLine("Gambar dilampirkan terpisah pada pesan ini. Lihat isinya secara visual dan jelaskan/kerjakan sesuai permintaan pengguna.")
+        at.text.isNotBlank() -> sb.appendLine("```").appendLine(at.text).appendLine("```")
+        else -> sb.appendLine("(isi tidak dapat dibaca)")
+      }
+    }
+    return ChatMessage("user", sb.toString(), images = images)
+  }
 
   fun grantForSession(sessionId: String) {
     approvedSessions.add(sessionId)

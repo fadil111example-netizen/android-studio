@@ -255,6 +255,8 @@ dependencies {
   implementation(libs.common.markwon.extStrikethrough)
   implementation(libs.common.markwon.linkify)
   implementation(libs.common.markwon.recycler)
+  implementation(libs.common.markwon.extTables)
+  implementation(libs.common.markwon.extTasklist)
 
   implementation(libs.google.auto.service.annotations)
   implementation(libs.google.gson)

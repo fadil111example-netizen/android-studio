@@ -71,6 +71,10 @@ class GitHubActivity : AppCompatActivity() {
   private lateinit var logView: TextView
   private lateinit var logScroll: ScrollView
   private lateinit var btnCancelRun: MaterialButton
+  private lateinit var panel: MaterialCardView
+  private lateinit var panelBody: LinearLayout
+  private lateinit var panelToggle: ImageView
+  private var panelExpanded = false
   private val actionButtons = mutableListOf<MaterialButton>()
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,12 +128,12 @@ class GitHubActivity : AppCompatActivity() {
     val col =
         LinearLayout(this).apply {
           orientation = LinearLayout.VERTICAL
-          setPadding(dp(16), dp(14), dp(16), dp(14))
+          setPadding(dp(16), dp(14), dp(16), dp(16))
         }
     col.addView(
         TextView(this).apply {
           text = title
-          textSize = 16f
+          textSize = 15f
           letterSpacing = 0.01f
           setTypeface(typeface, android.graphics.Typeface.BOLD)
           setTextColor(
@@ -139,6 +143,7 @@ class GitHubActivity : AppCompatActivity() {
                   Color.BLACK,
               )
           )
+          setPadding(0, 0, 0, dp(2))
         }
     )
     views.forEach { col.addView(it) }
@@ -262,12 +267,29 @@ class GitHubActivity : AppCompatActivity() {
           )
           addView(
               TextView(this@GitHubActivity).apply {
-                text = "Clone · Push · Build · Unduh APK"
+                text = getString(R.string.github_subtitle)
                 textSize = 12f
                 setTextColor(Color.parseColor("#CCFFFFFF"))
+                alpha = 0.9f
               }
           )
         }
+    // Badge "terhubung" supaya status akun langsung terlihat di header.
+    val badge =
+        TextView(this).apply {
+          text = "GitHub"
+          textSize = 10f
+          setTextColor(Color.WHITE)
+          letterSpacing = 0.08f
+          setPadding(dp(10), dp(5), dp(10), dp(5))
+          background =
+              GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#33FFFFFF"))
+                setStroke(dp(1), Color.parseColor("#66FFFFFF"))
+              }
+        }
+
     return LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = android.view.Gravity.CENTER_VERTICAL
@@ -279,13 +301,19 @@ class GitHubActivity : AppCompatActivity() {
               )
               .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)
-      addView(texts)
+      addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+      addView(badge)
     }
   }
 
-  /** Panel progres yang selalu terlihat di bagian bawah layar. */
+  /** Panel progres yang menempel di bawah, bisa dilipat, dan awalnya tersembunyi. */
   private fun buildPanel(): View {
-    stageView = TextView(this).apply { text = "Siap."; textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
+    stageView =
+        TextView(this).apply {
+          text = "Siap."
+          textSize = 15f
+          setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
     detailView = TextView(this).apply { textSize = 12f; alpha = 0.75f; maxLines = 1 }
     progressBar =
         ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -310,39 +338,109 @@ class GitHubActivity : AppCompatActivity() {
           setOnClickListener { cancelRun() }
         }
 
+    // Judul panel + tombol lipat (chevron).
+    panelToggle =
+        ImageView(this).apply {
+          setImageResource(com.tom.rv2ide.resources.R.drawable.ic_chevron_down)
+          imageTintList =
+              ColorStateList.valueOf(
+                  com.google.android.material.color.MaterialColors.getColor(
+                      this@GitHubActivity,
+                      com.google.android.material.R.attr.colorOnSurfaceVariant,
+                      Color.GRAY,
+                  )
+              )
+          rotation = 180f
+          layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+        }
+    val titleRow =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.HORIZONTAL
+          gravity = android.view.Gravity.CENTER_VERTICAL
+          addView(stageView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+          addView(panelToggle)
+        }
+
+    panelBody =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          visibility = View.GONE
+          addView(
+              progressBar,
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  .apply { topMargin = dp(6) },
+          )
+          addView(detailView)
+          addView(stepsView)
+          addView(btnCancelRun)
+          addView(
+              logScroll,
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110))
+                  .apply { topMargin = dp(6) },
+          )
+        }
+
     val col =
         LinearLayout(this).apply {
           orientation = LinearLayout.VERTICAL
           setPadding(dp(16), dp(12), dp(16), dp(12))
-          addView(stageView)
-          addView(progressBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
-          addView(detailView)
-          addView(stepsView)
-          addView(btnCancelRun)
-          addView(logScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)).apply { topMargin = dp(6) })
+          addView(titleRow)
+          addView(panelBody)
         }
-    return MaterialCardView(this).apply {
-      radius = dp(20).toFloat()
-      cardElevation = dp(10).toFloat()
-      layoutParams =
-          LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-              .apply { setMargins(dp(8), dp(4), dp(8), dp(8)) }
-      addView(col)
-    }
+
+    panel =
+        MaterialCardView(this).apply {
+          radius = dp(20).toFloat()
+          cardElevation = dp(6).toFloat()
+          layoutParams =
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  .apply { setMargins(dp(8), dp(4), dp(8), dp(8)) }
+          // Tersembunyi sampai ada aktivitas, agar tidak menutupi daftar kartu di atasnya.
+          visibility = View.GONE
+          addView(col)
+        }
+
+    titleRow.setOnClickListener { setPanelExpanded(!panelExpanded) }
+    return panel
+  }
+
+  /** Buka/tutup panel progres beserta animasi singkat. */
+  private fun setPanelExpanded(expanded: Boolean) {
+    panelExpanded = expanded
+    panelToggle.animate().rotation(if (expanded) 0f else 180f).setDuration(160).start()
+    panelBody.visibility = if (expanded) View.VISIBLE else View.GONE
+  }
+
+  /** Tampilkan panel saat ada aktivitas pertama. */
+  private fun ensurePanelVisible() {
+    if (panel.visibility != View.VISIBLE) panel.visibility = View.VISIBLE
   }
 
   private fun log(msg: String) {
     runOnUiThread {
+      ensurePanelVisible()
       logView.append(msg + "\n")
       logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
     }
   }
 
-  private fun stage(msg: String) = runOnUiThread { stageView.text = msg }
+  private fun stage(msg: String) =
+      runOnUiThread {
+        ensurePanelVisible()
+        stageView.text = msg
+      }
 
-  private fun detail(msg: String) = runOnUiThread { detailView.text = msg }
+  private fun detail(msg: String) =
+      runOnUiThread {
+        ensurePanelVisible()
+        detailView.text = msg
+      }
 
-  private fun steps(msg: CharSequence) = runOnUiThread { stepsView.text = msg }
+  private fun steps(msg: CharSequence) =
+      runOnUiThread {
+        ensurePanelVisible()
+        stepsView.text = msg
+      }
 
   private fun symColor(sym: String): Int =
       when (sym) {
@@ -361,6 +459,7 @@ class GitHubActivity : AppCompatActivity() {
 
   private fun progress(p: Int?) =
       runOnUiThread {
+        ensurePanelVisible()
         if (p == null) {
           progressBar.isIndeterminate = true
         } else {

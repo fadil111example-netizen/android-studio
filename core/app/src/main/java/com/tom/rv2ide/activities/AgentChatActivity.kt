@@ -29,6 +29,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -44,6 +45,8 @@ import com.tom.rv2ide.artificial.engine.AgentMessageAdapter
 import com.tom.rv2ide.artificial.engine.AgentRuntime
 import com.tom.rv2ide.artificial.engine.AgentSession
 import com.tom.rv2ide.artificial.engine.AgentSessionStore
+import com.tom.rv2ide.artificial.engine.AttachmentReader
+import com.tom.rv2ide.artificial.engine.ChatAttachment
 import com.tom.rv2ide.artificial.engine.ChatRow
 import com.tom.rv2ide.artificial.engine.ReasoningEffort
 import com.tom.rv2ide.artificial.engine.Step
@@ -90,6 +93,23 @@ class AgentChatActivity : AppCompatActivity() {
 
   private var session: AgentSession? = null
 
+  /** Lampiran yang menunggu dikirim bersama pesan berikutnya. */
+  private val pending = mutableListOf<ChatAttachment>()
+  private lateinit var attachmentBar: View
+  private lateinit var attachmentList: android.widget.LinearLayout
+  private lateinit var agentStatusBar: View
+  private lateinit var statusText: TextView
+
+  private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    if (uri != null) addAttachment(uri)
+  }
+  private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    if (uri != null) addAttachment(uri)
+  }
+  private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    if (uri != null) addFolderAttachment(uri)
+  }
+
   /** Teks yang sedang di-stream per giliran (belum masuk step). */
   private val liveText = HashMap<Int, StringBuilder>()
 
@@ -120,11 +140,27 @@ class AgentChatActivity : AppCompatActivity() {
 
   // ------------------------------------------------------------------ view
 
-  private fun buildMarkwon(): Markwon =
-      Markwon.builder(this)
-          .usePlugin(LinkifyPlugin.create())
-          .usePlugin(StrikethroughPlugin.create())
-          .build()
+  private fun buildMarkwon(): Markwon {
+    val markwon =
+        Markwon.builder(this)
+            .usePlugin(LinkifyPlugin.create())
+            .usePlugin(StrikethroughPlugin.create())
+            .usePlugin(io.noties.markwon.ext.tables.TablePlugin.create(this))
+            .usePlugin(io.noties.markwon.ext.tasklist.TaskListPlugin.create(this))
+            .usePlugin(
+                io.noties.markwon.core.MarkwonTheme.builder()
+                    .codeTextSize((13 * resources.displayMetrics.scaledDensity).toInt())
+                    .codeBlockTextSize((13 * resources.displayMetrics.scaledDensity).toInt())
+                    .codeBlockMargin((10 * resources.displayMetrics.density).toInt())
+                    .codeBackgroundColor(getColor(R.color.ai_code_bg))
+                    .codeTextColor(getColor(R.color.ai_code_text))
+                    .linkColor(getColor(R.color.ai_accent))
+                    .bulletWidth((16 * resources.displayMetrics.density).toInt())
+                    .build()
+            )
+            .build()
+    return markwon
+  }
 
   private fun bindViews() {
     list = findViewById(R.id.messageList)
@@ -137,7 +173,13 @@ class AgentChatActivity : AppCompatActivity() {
     modelChip = findViewById(R.id.modelChip)
     effortChip = findViewById(R.id.effortChip)
     suggestionGroup = findViewById(R.id.suggestionGroup)
+    attachmentBar = findViewById(R.id.attachmentBar)
+    attachmentList = findViewById(R.id.attachmentList)
+    agentStatusBar = findViewById(R.id.agentStatusBar)
+    statusText = findViewById(R.id.statusText)
 
+    findViewById<View>(R.id.attachButton).setOnClickListener { showAttachmentSheet() }
+    findViewById<View>(R.id.stopButton).setOnClickListener { AgentRuntime.cancel() }
     findViewById<View>(R.id.backButton).setOnClickListener { finish() }
     findViewById<View>(R.id.settingsButton).setOnClickListener { openSettings() }
     findViewById<View>(R.id.newChatButton).setOnClickListener { startNewSession() }
@@ -166,6 +208,102 @@ class AgentChatActivity : AppCompatActivity() {
     sendButton.setOnClickListener {
       if (isRunning()) AgentRuntime.cancel() else send()
     }
+  }
+
+  // ------------------------------------------------------------------ lampiran
+
+  /** Menu pilihan jenis lampiran: berkas, gambar, folder, atau ZIP. */
+  private fun showAttachmentSheet() {
+    val options = arrayOf(
+        getString(R.string.ai_attach_file),
+        getString(R.string.ai_attach_image),
+        getString(R.string.ai_attach_folder),
+        getString(R.string.ai_attach_zip),
+    )
+    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.ai_attach_add)
+        .setItems(options) { _, which ->
+          when (which) {
+            0 -> pickFile.launch(arrayOf("*/*"))
+            1 -> pickImage.launch("image/*")
+            2 -> pickFolder.launch(null)
+            else -> pickFile.launch(arrayOf("application/zip", "application/java-archive", "application/vnd.android.package-archive"))
+          }
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
+  }
+
+  private fun addAttachment(uri: android.net.Uri) {
+    toast(getString(R.string.ai_attach_added))
+    lifecycleScope.launch {
+      val at = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { AttachmentReader.fromUri(this@AgentChatActivity, uri) }.getOrNull()
+      }
+      if (at == null) {
+        toast(getString(R.string.ai_attach_read_fail, uri.lastPathSegment ?: "lampiran", "tidak dikenal"))
+        return@launch
+      }
+      pending.add(at)
+      renderAttachments()
+    }
+  }
+
+  private fun addFolderAttachment(uri: android.net.Uri) {
+    lifecycleScope.launch {
+      val at = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+          // Salin pohon dokumen ke folder cache seperlunya lalu baca strukturnya.
+          val docId = android.provider.DocumentsContract.getTreeDocumentId(uri)
+          val parts = docId.split(":")
+          val base = File(android.os.Environment.getExternalStorageDirectory(), parts.getOrElse(1) { "" })
+          if (base.exists() && base.isDirectory) AttachmentReader.fromFolder(base)
+          else ChatAttachment(name = parts.getOrElse(1) { "folder" }, kind = ChatAttachment.Kind.FOLDER, text = "Folder tidak dapat dibaca langsung: $docId")
+        }.getOrNull()
+      }
+      if (at == null) return@launch
+      pending.add(at)
+      renderAttachments()
+    }
+  }
+
+  /** Gambar chip lampiran di atas kotak masukan. */
+  private fun renderAttachments() {
+    attachmentList.removeAllViews()
+    attachmentBar.visibility = if (pending.isEmpty()) View.GONE else View.VISIBLE
+    val inflater = android.view.LayoutInflater.from(this)
+    pending.forEach { at ->
+      val chip = inflater.inflate(R.layout.item_ai_attachment, attachmentList, false)
+      val icon = chip.findViewById<ImageView>(R.id.attachIcon)
+      val name = chip.findViewById<TextView>(R.id.attachName)
+      val meta = chip.findViewById<TextView>(R.id.attachMeta)
+      icon.setImageResource(
+          when (at.kind) {
+            ChatAttachment.Kind.IMAGE -> R.drawable.ic_ai_image
+            ChatAttachment.Kind.FOLDER -> R.drawable.ic_ai_folder
+            ChatAttachment.Kind.ARCHIVE -> R.drawable.ic_ai_zip
+            ChatAttachment.Kind.FILE -> R.drawable.ic_ai_file
+          }
+      )
+      name.text = at.name
+      meta.text = when (at.kind) {
+        ChatAttachment.Kind.ARCHIVE -> getString(R.string.ai_attach_zip_entries, at.entries) + " · " + at.sizeLabel
+        ChatAttachment.Kind.FOLDER -> getString(R.string.ai_attach_folder_entries, at.entries)
+        else -> at.sizeLabel
+      }
+      chip.findViewById<View>(R.id.attachRemove).setOnClickListener {
+        pending.remove(at)
+        renderAttachments()
+      }
+      attachmentList.addView(chip)
+    }
+  }
+
+  private fun consumePending(): List<ChatAttachment> {
+    val out = pending.toList()
+    pending.clear()
+    renderAttachments()
+    return out
   }
 
   private fun setupChips() {
@@ -288,7 +426,8 @@ class AgentChatActivity : AppCompatActivity() {
 
   private fun send() {
     val text = input.text?.toString()?.trim().orEmpty()
-    if (text.isEmpty()) return
+    val attachments = consumePending()
+    if (text.isEmpty() && attachments.isEmpty()) return
     val s = session ?: return
 
     val readiness = AgentConfigCheck.check(this)
@@ -301,7 +440,11 @@ class AgentChatActivity : AppCompatActivity() {
     input.setText("")
     liveText.clear()
     liveReasoning.clear()
-    AgentRuntime.send(this, s, text)
+    val prompt =
+        text.ifBlank {
+          getString(R.string.ai_attach_count, attachments.size)
+        }
+    AgentRuntime.send(this, s, prompt, attachments)
     rebuildRows(scrollToEnd = true)
     updateEmptyState()
     refreshRunningUi()
@@ -431,7 +574,7 @@ class AgentChatActivity : AppCompatActivity() {
     val rows = ArrayList<ChatRow>()
 
     s.turns.forEachIndexed { ti, turn ->
-      rows.add(ChatRow(id = "u$ti", kind = ChatRow.Kind.USER, text = turn.user))
+      rows.add(ChatRow(id = "u$ti", kind = ChatRow.Kind.USER, text = turn.user, attachments = turn.attachments.toList()))
 
       // Gabungkan hasil tool: TOOL_CALL diikuti TOOL_RESULT dengan nama yang sama.
       var j = 0
@@ -531,6 +674,30 @@ class AgentChatActivity : AppCompatActivity() {
     sendButton.setImageResource(if (running) R.drawable.ic_ai_stop else R.drawable.ic_send)
     sendButton.contentDescription = getString(if (running) R.string.ai_chat_stop else R.string.ai_chat_send)
     if (running && progress.isIndeterminate.not()) progress.isIndeterminate = true
+    updateStatusBar(running)
+  }
+
+  /**
+   * Bar status agen. Teksnya mengikuti fase kerja (berpikir / memakai tool / menulis jawaban)
+   * dan seluruhnya hanya mengubah visibilitas + teks, jadi tidak menambah beban layout.
+   */
+  private fun updateStatusBar(running: Boolean) {
+    agentStatusBar.visibility = if (running) View.VISIBLE else View.GONE
+    if (!running) return
+    val turn = session?.turns?.lastOrNull()
+    val lastStep = turn?.steps?.lastOrNull()
+    val text =
+        when {
+          lastStep == null -> getString(R.string.ai_status_thinking)
+          lastStep.kind == Step.Kind.TOOL_CALL -> {
+            val n = turn.steps.count { it.kind == Step.Kind.TOOL_CALL }
+            getString(R.string.ai_status_working) + " · " + getString(R.string.ai_status_step, n)
+          }
+          lastStep.kind == Step.Kind.TOOL_RESULT -> getString(R.string.ai_status_working)
+          lastStep.kind == Step.Kind.TEXT -> getString(R.string.ai_status_streaming)
+          else -> getString(R.string.ai_status_thinking)
+        }
+    if (statusText.text?.toString() != text) statusText.text = text
   }
 
   override fun onResume() {

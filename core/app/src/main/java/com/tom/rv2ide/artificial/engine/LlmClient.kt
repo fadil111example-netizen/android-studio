@@ -25,13 +25,19 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Satu pesan dalam riwayat percakapan (format OpenAI chat-completions). */
+/**
+ * Satu pesan dalam riwayat percakapan (format OpenAI chat-completions).
+ *
+ * [images] berisi gambar dalam base64 (tanpa prefix data URI). Bila tidak kosong, `content`
+ * dikirim sebagai array `text` + `image_url` agar model vision bisa melihat lampiran pengguna.
+ */
 data class ChatMessage(
     val role: String,
     val content: String? = null,
     val toolCalls: List<ToolCall> = emptyList(),
     val toolCallId: String? = null,
     val name: String? = null,
+    val images: List<String> = emptyList(),
 )
 
 /** Permintaan model untuk memanggil sebuah tool. */
@@ -116,6 +122,24 @@ object LlmClient {
         o.put("content", m.content ?: "")
       }
       if (m.name != null) o.put("name", m.name)
+
+      // Model vision: kirim konten sebagai array bagian teks + gambar.
+      if (m.images.isNotEmpty() && m.toolCalls.isEmpty() && m.toolCallId == null) {
+        val parts = JSONArray()
+        val txt = m.content.orEmpty()
+        if (txt.isNotBlank()) {
+          parts.put(JSONObject().put("type", "text").put("text", txt))
+        }
+        m.images.forEach { b64 ->
+          parts.put(
+              JSONObject()
+                  .put("type", "image_url")
+                  .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64"))
+          )
+        }
+        o.put("content", parts)
+      }
+
       arr.put(o)
     }
     return arr
@@ -388,7 +412,31 @@ object LlmClient {
           }
           msgs.put(JSONObject().put("role", "assistant").put("content", content))
         }
-        else -> msgs.put(JSONObject().put("role", m.role).put("content", m.content ?: ""))
+        else -> {
+          if (m.images.isNotEmpty()) {
+            // Anthropic: bagian gambar memakai format source base64.
+            val content = JSONArray()
+            if (!m.content.isNullOrBlank()) {
+              content.put(JSONObject().put("type", "text").put("text", m.content))
+            }
+            m.images.forEach { b64 ->
+              content.put(
+                  JSONObject()
+                      .put("type", "image")
+                      .put(
+                          "source",
+                          JSONObject()
+                              .put("type", "base64")
+                              .put("media_type", "image/jpeg")
+                              .put("data", b64),
+                      )
+              )
+            }
+            msgs.put(JSONObject().put("role", m.role).put("content", content))
+          } else {
+            msgs.put(JSONObject().put("role", m.role).put("content", m.content ?: ""))
+          }
+        }
       }
     }
 

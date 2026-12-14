@@ -106,6 +106,7 @@
   <string name="doctor_title">Dokter Proyek</string>
   <string name="doctor_subtitle">Periksa sistem · perbaiki Gradle · bersihkan cache</string>
   <string name="github_title">GitHub</string>
+  <string name="github_subtitle">Clone · Push · Build · Unduh APK</string>
   <string name="ai_sidebar_title">AI Agent</string>
   <string name="ai_settings_ready">Agen siap dipakai</string>
   <string name="ai_settings_not_ready">Belum siap</string>
@@ -131,4 +132,37 @@
   <string name="ai_settings_need_project">Buka proyek dulu.</string>
   <string name="ai_settings_empty">Belum ada isi.</string>
   <string name="ai_history_empty">Belum ada sesi. Buka chat lalu kirim permintaan pertama.</string>
+
+  <!-- Lampiran: berkas, gambar, folder, ZIP -->
+  <string name="ai_attach_add">Tambah lampiran</string>
+  <string name="ai_attach_file">Berkas</string>
+  <string name="ai_attach_image">Gambar</string>
+  <string name="ai_attach_folder">Folder</string>
+  <string name="ai_attach_zip">ZIP / arsip</string>
+  <string name="ai_attach_remove">Hapus lampiran</string>
+  <string name="ai_attach_count">%1$d lampiran</string>
+  <string name="ai_attach_too_big">Berkas terlalu besar (maks %1$s).</string>
+  <string name="ai_attach_read_fail">Gagal membaca %1$s: %2$s</string>
+  <string name="ai_attach_zip_entries">%1$d berkas di dalam arsip</string>
+  <string name="ai_attach_folder_entries">%1$d berkas di dalam folder</string>
+  <string name="ai_attach_image_hint">Gambar akan dianalisis oleh agen (butuh model vision).</string>
+  <string name="ai_attach_none">Belum ada lampiran</string>
+  <string name="ai_attach_added">Lampiran ditambahkan</string>
+
+  <!-- Status & kualitas balasan agen -->
+  <string name="ai_status_thinking">Agen sedang berpikir…</string>
+  <string name="ai_status_working">Agen sedang bekerja…</string>
+  <string name="ai_status_streaming">Menyusun jawaban…</string>
+  <string name="ai_status_done">Selesai</string>
+  <string name="ai_status_stopped">Dihentikan</string>
+  <string name="ai_status_step">Langkah %1$d</string>
+  <string name="ai_skill_rea_title">REA · Reverse Engineer Anything</string>
+  <string name="ai_skill_rea_desc">Agen bisa membedah aplikasi, game, dan situs: baca binary native, JS/Electron, .NET, APK/DEX, lalu menjelaskan cara kerjanya beserta bukti.</string>
+  <string name="ai_skill_builtin">Skill bawaan</string>
+  <string name="ai_rea_installed">REA siap (MCP + skill)</string>
+
+  <!-- Splash -->
+  <string name="splash_tagline">KODE · IDE · AI AGENT</string>
+  <string name="splash_badge">AI Agent siap membantu</string>
+  <string name="splash_footer">Dibuat dengan ❤ untuk pengembang Android</string>
 </resources>

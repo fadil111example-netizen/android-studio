@@ -40,6 +40,7 @@ class SplashActivity : Activity() {
 
   private val handler = Handler(Looper.getMainLooper())
 
+  /** Tampilkan layar maksimal ~520 ms; setelah itu pindah sesuai status onboarding. */
   private val goNext =
       Runnable {
         if (!isFinishing) {
@@ -54,44 +55,86 @@ class SplashActivity : Activity() {
     setContentView(R.layout.activity_splash)
 
     val logo = findViewById<View>(R.id.splashLogo)
+    val glow = findViewById<View>(R.id.splashGlow)
+    val ring = findViewById<View>(R.id.splashRing)
     val title = findViewById<View>(R.id.splashTitle)
+    val tagline = findViewById<View>(R.id.splashTagline)
     val bar = findViewById<View>(R.id.splashBar)
+    val badge = findViewById<View>(R.id.splashBadge)
+    val footer = findViewById<View>(R.id.splashFooter)
 
-    // Animasi ringan: hanya alpha + translasi kecil, tanpa alokasi berulang.
+    // Glow: denyut alpha pelan (2 siklus) lalu berhenti, jadi tidak memakan CPU terus-menerus.
+    glow.alpha = 0f
+    glow.animate().alpha(1f).setDuration(320).start()
+    glow.animate()
+        .alpha(0.62f)
+        .setStartDelay(320)
+        .setDuration(1400)
+        .withEndAction {
+          glow.animate().alpha(1f).setDuration(700).start()
+        }
+        .start()
+
+    // Cincin berputar pelan; dibatalkan di onDestroy agar tidak ada animasi nyangkut.
+    ring.alpha = 0f
+    ring.animate().alpha(1f).setDuration(300).start()
+    ring.animate().rotation(360f).setDuration(2400).start()
+
+    // Logo: masuk dengan skala + alpha.
     logo.alpha = 0f
-    logo.scaleX = 0.86f
-    logo.scaleY = 0.86f
+    logo.scaleX = 0.82f
+    logo.scaleY = 0.82f
     logo.animate()
         .alpha(1f)
         .scaleX(1f)
         .scaleY(1f)
+        .setDuration(300)
+        .setInterpolator(DecelerateInterpolator())
+        .start()
+
+    // Judul + tagline masuk berurutan.
+    title.alpha = 0f
+    title.translationY = resources.displayMetrics.density * 12f
+    title.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay(70)
         .setDuration(260)
         .setInterpolator(DecelerateInterpolator())
         .start()
 
-    title.alpha = 0f
-    title.translationY = resources.displayMetrics.density * 10f
-    title.animate()
-        .alpha(1f)
-        .translationY(0f)
-        .setStartDelay(80)
-        .setDuration(240)
-        .setInterpolator(DecelerateInterpolator())
-        .start()
+    tagline.alpha = 0f
+    tagline.animate().alpha(0.7f).setStartDelay(150).setDuration(240).start()
 
+    // Bar kemajuan tumbuh dari 0 ke penuh.
     bar.scaleX = 0f
     bar.animate()
         .scaleX(1f)
         .setStartDelay(60)
-        .setDuration(340)
+        .setDuration(600)
         .setInterpolator(AccelerateDecelerateInterpolator())
         .start()
 
-    handler.postDelayed(goNext, 360)
+    badge.alpha = 0f
+    badge.translationY = resources.displayMetrics.density * 8f
+    badge.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay(220)
+        .setDuration(260)
+        .setInterpolator(DecelerateInterpolator())
+        .start()
+
+    footer.alpha = 0f
+    footer.animate().alpha(0.45f).setStartDelay(300).setDuration(240).start()
+
+    handler.postDelayed(goNext, 520)
   }
 
   override fun onDestroy() {
     handler.removeCallbacks(goNext)
+    findViewById<View>(R.id.splashRing)?.animate()?.cancel()
+    findViewById<View>(R.id.splashGlow)?.animate()?.cancel()
     super.onDestroy()
   }
 }

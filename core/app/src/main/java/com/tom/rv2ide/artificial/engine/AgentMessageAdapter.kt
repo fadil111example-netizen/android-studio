@@ -43,6 +43,10 @@ data class ChatRow(
     val toolOk: Boolean = true,
     val streaming: Boolean = false,
     val filePath: String? = null,
+    /** Lampiran yang dikirim pengguna pada baris ini (hanya untuk [Kind.USER]). */
+    val attachments: List<ChatAttachment> = emptyList(),
+    /** Durasi giliran dalam milidetik; 0 berarti tidak ditampilkan. */
+    val durationMs: Long = 0,
 ) {
   enum class Kind {
     USER,
@@ -118,10 +122,42 @@ class AgentMessageAdapter(
 
   inner class UserVH(view: View) : RecyclerView.ViewHolder(view) {
     private val text: TextView = view.findViewById(R.id.userText)
+    private val attachments: android.widget.LinearLayout = view.findViewById(R.id.userAttachments)
 
     fun bind(row: ChatRow) {
       text.text = row.text
+      attachments.removeAllViews()
+      if (row.attachments.isEmpty()) {
+        attachments.visibility = View.GONE
+        return
+      }
+      attachments.visibility = View.VISIBLE
+      val inflater = LayoutInflater.from(itemView.context)
+      row.attachments.forEach { at ->
+        val chip = inflater.inflate(R.layout.item_ai_attachment, attachments, false)
+        chip.findViewById<ImageView>(R.id.attachIcon).setImageResource(iconFor(at.kind))
+        chip.findViewById<TextView>(R.id.attachName).text = at.name
+        val ctx = itemView.context
+        chip.findViewById<TextView>(R.id.attachMeta).text =
+            when (at.kind) {
+              ChatAttachment.Kind.ARCHIVE -> ctx.getString(R.string.ai_attach_zip_entries, at.entries)
+              ChatAttachment.Kind.FOLDER -> ctx.getString(R.string.ai_attach_folder_entries, at.entries)
+              else -> at.sizeLabel
+            }
+        // Chip di riwayat tidak bisa dihapus.
+        chip.findViewById<View>(R.id.attachRemove).visibility = View.GONE
+        chip.isEnabled = false
+        attachments.addView(chip)
+      }
     }
+
+    private fun iconFor(kind: ChatAttachment.Kind): Int =
+        when (kind) {
+          ChatAttachment.Kind.IMAGE -> R.drawable.ic_ai_image
+          ChatAttachment.Kind.FOLDER -> R.drawable.ic_ai_folder
+          ChatAttachment.Kind.ARCHIVE -> R.drawable.ic_ai_zip
+          ChatAttachment.Kind.FILE -> R.drawable.ic_ai_file
+        }
   }
 
   inner class TextVH(view: View) : RecyclerView.ViewHolder(view) {
@@ -130,21 +166,18 @@ class AgentMessageAdapter(
 
     fun bind(row: ChatRow) {
       // Markdown diproses di Markwon (cache internal), tetap ringan untuk pesan pendek.
+      val source = if (row.streaming) row.text + "▍" else row.text
       val rendered =
           try {
-            markwon.toMarkdown(row.text)
+            markwon.toMarkdown(source)
           } catch (e: Throwable) {
             null
           }
-      if (rendered != null) {
-        text.text = rendered
-      } else {
-        text.text = row.text
-      }
+      text.text = rendered ?: source
       copy.setOnClickListener { onCopy(row.text) }
+      copy.alpha = if (row.streaming) 0.35f else 1f
     }
   }
-
   inner class ToolVH(view: View) : RecyclerView.ViewHolder(view) {
     private val header: View = view.findViewById(R.id.toolHeader)
     private val name: TextView = view.findViewById(R.id.toolName)
@@ -268,7 +301,8 @@ class AgentMessageAdapter(
               old.text == new.text &&
                   old.streaming == new.streaming &&
                   old.toolOk == new.toolOk &&
-                  old.kind == new.kind
+                  old.kind == new.kind &&
+                  old.attachments == new.attachments
         }
   }
 }
