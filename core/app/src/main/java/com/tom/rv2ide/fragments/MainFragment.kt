@@ -638,18 +638,45 @@ class MainFragment : BaseFragment() {
     val sheetBinding = BottomsheetGitCloneBinding.inflate(layoutInflater)
 
     COMMON_GIT_OPTIONS.forEach { option ->
-      val chip = Chip(requireContext())
-      chip.text = option.description
-      chip.isCheckable = true
-      chip.isCheckedIconVisible = true
-      chip.tag = option.flag
+      val chip =
+          Chip(requireContext()).apply {
+            text = option.description
+            isCheckable = true
+            isCheckedIconVisible = true
+            chipStrokeWidth = resources.displayMetrics.density * 1f
+            tag = option.flag
+          }
       sheetBinding.chipGroup.addView(chip)
+    }
+
+    // Saran cepat: tempel dari clipboard bila URL kosong dan clipboard berisi URL.
+    if (sheetBinding.etRepoUrl.text.isNullOrBlank()) {
+      val clip =
+          (requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                  as? android.content.ClipboardManager)
+              ?.primaryClip
+              ?.takeIf { it.itemCount > 0 }
+              ?.getItemAt(0)
+              ?.coerceToText(requireContext())
+              ?.toString()
+              ?.trim()
+      if (!clip.isNullOrBlank() &&
+          (clip.startsWith("https://") || clip.startsWith("git@") || clip.startsWith("http://")) &&
+          (clip.contains("github.com") || clip.contains("gitlab.com") || clip.endsWith(".git"))) {
+        sheetBinding.etRepoUrl.setText(clip)
+      }
     }
 
     sheetBinding.btnClone.setOnClickListener {
       val url = sheetBinding.etRepoUrl.text?.toString()
       val branch = sheetBinding.etBranch.text?.toString()?.takeIf { it.isNotBlank() }
       val customOptions = sheetBinding.etCustomOptions.text?.toString()
+
+      if (url.isNullOrBlank()) {
+        sheetBinding.urlLayout.error = getString(R.string.clone_url_empty)
+        return@setOnClickListener
+      }
+      sheetBinding.urlLayout.error = null
 
       val selectedOptions = mutableListOf<String>()
       for (i in 0 until sheetBinding.chipGroup.childCount) {

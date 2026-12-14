@@ -44,6 +44,7 @@ import com.tom.rv2ide.artificial.engine.AgentConfigCheck
 import com.tom.rv2ide.artificial.engine.McpClient
 import com.tom.rv2ide.artificial.engine.McpServer
 import com.tom.rv2ide.artificial.engine.McpStore
+import com.tom.rv2ide.artificial.engine.ReaBridge
 import com.tom.rv2ide.artificial.engine.ReasoningEffort
 import com.tom.rv2ide.artificial.permissions.AIPermissionManager
 import com.tom.rv2ide.preferences.internal.prefManager
@@ -91,6 +92,7 @@ class AgentSettingsActivity : AppCompatActivity() {
     setupDirectories()
     setupMcp()
     setupMemoryButtons()
+    setupRea()
 
     refreshAll()
   }
@@ -712,6 +714,45 @@ class AgentSettingsActivity : AppCompatActivity() {
     }
 
     dialog.show()
+  }
+
+  // ------------------------------------------------------------------ REA
+
+  private var reaBusy = false
+
+  private fun setupRea() {
+    findViewById<View>(R.id.reaTestButton).setOnClickListener { testRea() }
+    val status = findViewById<android.widget.TextView>(R.id.reaStatus)
+    status.text = getString(R.string.ai_rea_installed)
+  }
+
+  /** Uji cepat: berapa tool REA yang siap (lokal selalu, MCP bila Node tersedia). */
+  private fun testRea() {
+    if (reaBusy) return
+    reaBusy = true
+    val status = findViewById<android.widget.TextView>(R.id.reaStatus)
+    status.setTextColor(getColor(R.color.ai_accent))
+    status.text = getString(R.string.ai_rea_testing)
+    val root = projectRootOrNull()
+    lifecycleScope.launch {
+      val result =
+          withContext(Dispatchers.IO) {
+            ReaBridge.invalidate()
+            val all = runCatching { ReaBridge.tools(root) }.getOrElse { emptyList() }
+            val local = runCatching { ReaBridge.localToolCount() }.getOrDefault(2)
+            all.size to (all.size - local)
+          }
+      reaBusy = false
+      if (isFinishing || isDestroyed) return@launch
+      val (count, remote) = result
+      if (remote > 0) {
+        status.setTextColor(getColor(R.color.ai_ok))
+        status.text = getString(R.string.ai_rea_ok, count)
+      } else {
+        status.setTextColor(getColor(R.color.ai_warning))
+        status.text = getString(R.string.ai_rea_local_only, count)
+      }
+    }
   }
 
   // ------------------------------------------------------------------ memori & skill

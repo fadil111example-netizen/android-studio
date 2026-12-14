@@ -167,6 +167,12 @@ class IDEApplication : TermuxApplication() {
     return currentDate.isBefore(endDate) || currentDate.isEqual(endDate)
   }
   
+  override fun onTerminate() {
+    // Pastikan subprocess MCP stdio (mis. REA / Node) tidak tertinggal.
+    runCatching { com.tom.rv2ide.artificial.engine.McpStdioBridge.shutdown() }
+    super.onTerminate()
+  }
+
   fun showChangelog() {
     val intent = Intent(Intent.ACTION_VIEW)
     var version = BuildInfo.VERSION_NAME_SIMPLE

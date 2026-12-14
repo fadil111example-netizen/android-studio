@@ -73,8 +73,8 @@ class BuildVariantsAdapter(
     binding.variantName.apply {
       val viewModel = viewModel
 
-      // release di urutan paling atas, lalu varian lain (debug, dst.)
-      val sortedVariants = variantInfo.buildVariants.sortedWith(compareBy<String>({ !it.contains("release", true) }, { it }))
+      // Release di urutan paling atas dan dipilih sebagai default, debug di bawah.
+      val sortedVariants = sortVariants(variantInfo.buildVariants)
       setAdapter(
           ArrayAdapter(
               binding.root.context,
@@ -85,17 +85,14 @@ class BuildVariantsAdapter(
 
       var listSelection = sortedVariants.indexOf(variantInfo.selectedVariant)
       if (listSelection < 0 || listSelection >= sortedVariants.size) {
-        listSelection = 0
+        listSelection = preferredIndex(sortedVariants)
       }
 
       this.listSelection = listSelection
-      
-      val validSelectedVariant = if (variantInfo.buildVariants.contains(variantInfo.selectedVariant)) {
-        variantInfo.selectedVariant
-      } else {
-        variantInfo.buildVariants.getOrNull(listSelection) ?: IAndroidProject.DEFAULT_VARIANT
-      }
-      
+
+      val validSelectedVariant =
+          sortedVariants.getOrNull(listSelection) ?: IAndroidProject.DEFAULT_VARIANT
+
       setText(validSelectedVariant, false)
 
       addTextChangedListener { editable ->
@@ -157,5 +154,40 @@ class BuildVariantsAdapter(
         }
         .setNegativeButton("Cancel", null)
         .show()
+  }
+
+  companion object {
+
+    /**
+     * Urutkan varian: `release` paling atas, lalu varian lain, `debug` paling bawah.
+     *
+     * Urutan ini dipakai juga saat memilih default sehingga build yang dibuka pertama kali
+     * adalah varian `release` bila tersedia.
+     */
+    fun sortVariants(variants: List<String>): List<String> =
+        variants.sortedWith(
+            compareBy<String>(
+                { rank(it) },
+                { it.lowercase() },
+            )
+        )
+
+    /** Pilih indeks default: varian `release`, lalu non-debug, terakhir apa pun. */
+    fun preferredIndex(sorted: List<String>): Int {
+      sorted.indexOfFirst { it.contains("release", true) && !it.contains("debug", true) }
+          .let { if (it >= 0) return it }
+      sorted.indexOfFirst { !it.contains("debug", true) }.let { if (it >= 0) return it }
+      return 0
+    }
+
+    /** Peringkat untuk pengurutan: release 0, varian lain 1, debug 2. */
+    private fun rank(variant: String): Int {
+      val v = variant.lowercase()
+      return when {
+        v.contains("debug") -> 2
+        v.contains("release") -> 0
+        else -> 1
+      }
+    }
   }
 }

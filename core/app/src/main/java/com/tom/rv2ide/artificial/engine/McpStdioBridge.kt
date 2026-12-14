@@ -69,6 +69,13 @@ object McpStdioBridge {
   private val sessions = ConcurrentHashMap<String, Session>()
   private val ids = AtomicLong(1)
 
+  init {
+    // Jaring pengaman: bila proses aplikasi dihentikan paksa, subprocess ikut dimatikan.
+    runCatching {
+      Runtime.getRuntime().addShutdownHook(Thread({ runCatching { shutdown() } }, "mcp-stdio-hook"))
+    }
+  }
+
   /** Server stdio bawaan aplikasi. REA ditambahkan di sini agar tidak mengubah MCP pengguna. */
   fun builtin(): List<StdioServer> =
       listOf(

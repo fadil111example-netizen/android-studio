@@ -94,6 +94,9 @@ object ReaBridge {
           ),
       )
 
+  /** Jumlah tool lokal yang selalu tersedia (tanpa Node.js). */
+  fun localToolCount(): Int = localTools.size
+
   @Volatile private var remoteCache: List<McpTool>? = null
 
   @Volatile private var remoteChecked = false

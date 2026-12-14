@@ -69,6 +69,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
   private lateinit var logView: TextView
   private lateinit var logScroll: ScrollView
   private lateinit var btnCancel: MaterialButton
+  private var headerBadge: TextView? = null
   private val buttons = mutableListOf<MaterialButton>()
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,114 +89,282 @@ class PlatformInstallerActivity : AppCompatActivity() {
 
   private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+  private fun themeColor(attr: Int, fallback: Int): Int =
+      com.google.android.material.color.MaterialColors.getColor(this, attr, fallback)
+
+  private fun ripple(): android.graphics.drawable.Drawable? {
+    val tv = android.util.TypedValue()
+    theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
+    return if (tv.resourceId != 0) androidx.core.content.ContextCompat.getDrawable(this, tv.resourceId)
+    else null
+  }
+
+  /** Animasi masuk ringan: alpha + geser vertikal saja, aman di perangkat lambat. */
+  private fun animateIn(view: View, index: Int) {
+    view.alpha = 0f
+    view.translationY = dp(14).toFloat()
+    view.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay((index * 60L).coerceAtMost(240L))
+        .setDuration(240L)
+        .start()
+  }
+
   private fun button(label: String, outlined: Boolean, onClick: () -> Unit): MaterialButton {
     val b =
         if (outlined) MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
         else MaterialButton(this)
     b.text = label
     b.isAllCaps = false
-    b.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+    b.textSize = 14f
+    b.letterSpacing = 0f
+    b.minHeight = dp(44)
+    b.layoutParams =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(8) }
     b.setOnClickListener { onClick() }
     buttons.add(b)
     return b
   }
 
   private fun card(title: String, vararg views: View): MaterialCardView {
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)) }
-    col.addView(TextView(this).apply { text = title; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD) })
+    val col =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+    val titleRow =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.HORIZONTAL
+          gravity = Gravity.CENTER_VERTICAL
+          addView(
+              View(this@PlatformInstallerActivity).apply {
+                background =
+                    GradientDrawable().apply {
+                      shape = GradientDrawable.OVAL
+                      setColor(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B")))
+                    }
+                layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) }
+              }
+          )
+          addView(
+              TextView(this@PlatformInstallerActivity).apply {
+                text = title
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
+              }
+          )
+        }
+    col.addView(titleRow)
     views.forEach { col.addView(it) }
     return MaterialCardView(this).apply {
-      radius = dp(22).toFloat()
+      radius = dp(20).toFloat()
       cardElevation = 0f
       strokeWidth = dp(1)
-      strokeColor = Color.parseColor("#33007A52")
-      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
+      strokeColor = themeColor(com.google.android.material.R.attr.colorOutlineVariant, Color.parseColor("#33007A52"))
+      setCardBackgroundColor(
+          themeColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.parseColor("#111111"))
+      )
+      layoutParams =
+          LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+              .apply { topMargin = dp(12) }
       addView(col)
     }
   }
 
-  private fun info(t: String) = TextView(this).apply { text = t; textSize = 13f; setPadding(0, dp(8), 0, 0) }
+  private fun info(t: String) =
+      TextView(this).apply {
+        text = t
+        textSize = 13f
+        setLineSpacing(dp(4).toFloat(), 1f)
+        setPadding(0, dp(8), 0, 0)
+        setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
+      }
 
   private fun buildUi() {
-    val logo = ImageView(this).apply {
-      setImageResource(com.tom.rv2ide.resources.R.drawable.ic_app_logo)
-      layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
-    }
-    val texts = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(dp(14), 0, 0, 0)
-      addView(TextView(this@PlatformInstallerActivity).apply { text = "Platform SDK"; textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-      addView(TextView(this@PlatformInstallerActivity).apply { text = "Android 35 · 36 · 37 dan seterusnya, dari repositori Google"; textSize = 12f; setTextColor(Color.parseColor("#CCFFFFFF")) })
-    }
-    val header = LinearLayout(this).apply {
-      orientation = LinearLayout.HORIZONTAL
-      gravity = Gravity.CENTER_VERTICAL
-      setPadding(dp(18), dp(18), dp(18), dp(18))
-      background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"))).apply { cornerRadius = dp(26).toFloat() }
-      addView(logo)
-      addView(texts)
-    }
+    val logo =
+        ImageView(this).apply {
+          setImageResource(com.tom.rv2ide.resources.R.drawable.ic_app_logo)
+          layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+        }
+    val texts =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(14), 0, 0, 0)
+          addView(
+              TextView(this@PlatformInstallerActivity).apply {
+                text = getString(com.tom.rv2ide.R.string.platform_title)
+                textSize = 22f
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+              }
+          )
+          addView(
+              TextView(this@PlatformInstallerActivity).apply {
+                text = getString(com.tom.rv2ide.R.string.platform_subtitle)
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#D9FFFFFF"))
+                setPadding(0, dp(3), 0, 0)
+              }
+          )
+        }
+    headerBadge =
+        TextView(this).apply {
+          text = getString(com.tom.rv2ide.R.string.platform_idle)
+          textSize = 10.5f
+          setTextColor(Color.parseColor("#E6FFFFFF"))
+          setPadding(dp(10), dp(5), dp(10), dp(5))
+          background =
+              GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#33FFFFFF"))
+                setStroke(dp(1), Color.parseColor("#4DFFFFFF"))
+              }
+        }
+    val header =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(18), dp(18), dp(18), dp(18))
+          background =
+              GradientDrawable(
+                      GradientDrawable.Orientation.TL_BR,
+                      intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
+                  )
+                  .apply { cornerRadius = dp(24).toFloat() }
+          addView(
+              LinearLayout(this@PlatformInstallerActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(logo)
+                addView(texts)
+              }
+          )
+          addView(
+              LinearLayout(this@PlatformInstallerActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, 0)
+                addView(headerBadge)
+              }
+          )
+        }
 
-    platformInfo = info("Belum ada platform dipilih.")
-    sourcesInfo = info("Belum ada sources dipilih.")
-    val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(8)) }
+    platformInfo = info(getString(com.tom.rv2ide.R.string.platform_none))
+    sourcesInfo = info(getString(com.tom.rv2ide.R.string.platform_sources_none))
+    val content =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(16), dp(18), dp(16), dp(8))
+        }
     content.addView(header)
-    content.addView(
+    val platformCard =
         card(
-            "Platform (android.jar)",
-            info("Dipakai proyek sesuai compileSdk-nya. Dipasang ke android-sdk/platforms/android-XX."),
+            getString(com.tom.rv2ide.R.string.platform_card),
+            info(getString(com.tom.rv2ide.R.string.platform_card_desc)),
             platformInfo,
-            button("Pilih platform", true) { withPackages { showPicker("platforms", platformPick) { platformPick = it; refresh() } } },
-            button("Unduh & pasang platform", false) { install(platformPick) },
+            button(getString(com.tom.rv2ide.R.string.platform_pick), true) {
+              withPackages { showPicker("platforms", platformPick) { platformPick = it; refresh() } }
+            },
+            button(getString(com.tom.rv2ide.R.string.platform_install), false) { install(platformPick) },
         )
-    )
-    content.addView(
+    content.addView(platformCard)
+    val sourcesCard =
         card(
-            "Sources (kode sumber Android)",
+            getString(com.tom.rv2ide.R.string.platform_sources_card),
             sourcesInfo,
-            button("Pilih sources", true) { withPackages { showPicker("sources", sourcesPick) { sourcesPick = it; refresh() } } },
-            button("Unduh & pasang sources", false) { install(sourcesPick) },
+            button(getString(com.tom.rv2ide.R.string.platform_sources_pick), true) {
+              withPackages { showPicker("sources", sourcesPick) { sourcesPick = it; refresh() } }
+            },
+            button(getString(com.tom.rv2ide.R.string.platform_sources_install), false) { install(sourcesPick) },
         )
-    )
+    content.addView(sourcesCard)
 
-    stageView = TextView(this).apply { text = "Siap."; textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
-    detailView = TextView(this).apply { textSize = 12f; alpha = 0.8f }
-    progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-      max = 100
-      progressTintList = ColorStateList.valueOf(Color.parseColor("#1FB86B"))
-      indeterminateTintList = ColorStateList.valueOf(Color.parseColor("#1FB86B"))
-    }
-    logView = TextView(this).apply { typeface = android.graphics.Typeface.MONOSPACE; textSize = 11f; setTextIsSelectable(true) }
-    logScroll = ScrollView(this).apply { addView(logView) }
-    btnCancel = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-      text = "Batal"
-      visibility = View.GONE
-      setOnClickListener { cancelled = true; log("Membatalkan ...") }
-    }
-    val col = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(dp(16), dp(12), dp(16), dp(12))
-      addView(stageView)
-      addView(progressBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
-      addView(detailView)
-      addView(btnCancel)
-      addView(logScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)).apply { topMargin = dp(6) })
-    }
-    val panel = MaterialCardView(this).apply {
-      radius = dp(20).toFloat()
-      cardElevation = dp(10).toFloat()
-      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) }
-      addView(col)
-    }
+    stageView =
+        TextView(this).apply {
+          text = getString(com.tom.rv2ide.R.string.platform_ready)
+          textSize = 14f
+          setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+    detailView =
+        TextView(this).apply {
+          textSize = 11.5f
+          alpha = 0.8f
+        }
+    progressBar =
+        ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+          max = 100
+          progressTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
+          indeterminateTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
+        }
+    logView =
+        TextView(this).apply {
+          typeface = android.graphics.Typeface.MONOSPACE
+          textSize = 11f
+          setTextIsSelectable(true)
+          setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
+        }
+    logScroll = ScrollView(this).apply { addView(logView); isVerticalScrollBarEnabled = false }
+    btnCancel =
+        MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+          text = getString(com.tom.rv2ide.R.string.platform_cancel)
+          visibility = View.GONE
+          isAllCaps = false
+          setOnClickListener { cancelled = true; log(getString(com.tom.rv2ide.R.string.platform_cancelling)) }
+        }
+    val col =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(16), dp(14), dp(16), dp(14))
+          addView(stageView)
+          addView(
+              progressBar,
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  .apply { topMargin = dp(8) },
+          )
+          addView(detailView)
+          addView(btnCancel)
+          addView(
+              logScroll,
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100)).apply { topMargin = dp(8) },
+          )
+        }
+    val panel =
+        MaterialCardView(this).apply {
+          radius = dp(20).toFloat()
+          cardElevation = dp(6).toFloat()
+          strokeWidth = dp(1)
+          strokeColor = themeColor(com.google.android.material.R.attr.colorOutlineVariant, Color.parseColor("#22007A52"))
+          setCardBackgroundColor(
+              themeColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.parseColor("#111111"))
+          )
+          layoutParams =
+              LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  .apply { setMargins(dp(12), dp(6), dp(12), dp(12)) }
+          addView(col)
+        }
     val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    page.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+    page.addView(
+        ScrollView(this).apply { addView(content); isVerticalScrollBarEnabled = false },
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+    )
     page.addView(panel)
     setContentView(page)
+
+    animateIn(header, 0)
+    animateIn(platformCard, 1)
+    animateIn(sourcesCard, 2)
+    animateIn(panel, 3)
   }
 
   private fun log(msg: String) = runOnUiThread { logView.append(msg + "\n"); logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) } }
 
-  private fun stage(msg: String) = runOnUiThread { stageView.text = msg }
+  private fun stage(msg: String) =
+      runOnUiThread {
+        stageView.text = msg
+        headerBadge?.text = msg
+      }
 
   private fun detail(msg: String) = runOnUiThread { detailView.text = msg }
 
@@ -214,11 +383,22 @@ class PlatformInstallerActivity : AppCompatActivity() {
         buttons.forEach { it.isEnabled = !b }
         btnCancel.visibility = if (b) View.VISIBLE else View.GONE
         if (!b) progressBar.isIndeterminate = false
+        headerBadge?.text = getString(
+            if (b) com.tom.rv2ide.R.string.platform_busy else com.tom.rv2ide.R.string.platform_idle
+        )
       }
 
   private fun refresh() = runOnUiThread {
-    platformInfo.text = platformPick?.let { "Dipilih: ${it.name} · ${fmt(it.size)}" + if (isInstalled(it)) "  (sudah terpasang ✓)" else "" } ?: "Belum ada platform dipilih."
-    sourcesInfo.text = sourcesPick?.let { "Dipilih: ${it.name} · ${fmt(it.size)}" + if (isInstalled(it)) "  (sudah terpasang ✓)" else "" } ?: "Belum ada sources dipilih."
+    platformInfo.text =
+        platformPick?.let {
+          if (isInstalled(it)) getString(com.tom.rv2ide.R.string.platform_picked_installed, it.name, fmt(it.size))
+          else getString(com.tom.rv2ide.R.string.platform_picked, it.name, fmt(it.size))
+        } ?: getString(com.tom.rv2ide.R.string.platform_none)
+    sourcesInfo.text =
+        sourcesPick?.let {
+          if (isInstalled(it)) getString(com.tom.rv2ide.R.string.platform_picked_installed, it.name, fmt(it.size))
+          else getString(com.tom.rv2ide.R.string.platform_picked, it.name, fmt(it.size))
+        } ?: getString(com.tom.rv2ide.R.string.platform_sources_none)
   }
 
   private fun fmt(b: Long): String =
@@ -261,14 +441,14 @@ class PlatformInstallerActivity : AppCompatActivity() {
     }
     setBusy(true)
     progress(null)
-    stage("Mengambil daftar paket dari Google ...")
+    stage(getString(com.tom.rv2ide.R.string.platform_loading_list))
     scope.launch {
       try {
         loadManifest()
-        stage("${packages?.size ?: 0} paket ditemukan ✓")
+        stage(getString(com.tom.rv2ide.R.string.platform_packages_found, packages?.size ?: 0))
         runOnUiThread { then() }
       } catch (t: Throwable) {
-        stage("Gagal ✗")
+        stage(getString(com.tom.rv2ide.R.string.platform_failed))
         log("ERROR: ${t.javaClass.simpleName}: ${t.message}")
       } finally {
         setBusy(false)
@@ -319,12 +499,15 @@ class PlatformInstallerActivity : AppCompatActivity() {
   private fun showPicker(kind: String, current: Pkg?, onPick: (Pkg) -> Unit) {
     val list = (packages ?: emptyList()).filter { it.path.startsWith(kind) }
     if (list.isEmpty()) {
-      log("Tidak ada paket $kind di daftar Google.")
+      log(getString(com.tom.rv2ide.R.string.platform_no_packages, kind))
       return
     }
     val labels = list.map { (if (isInstalled(it)) "✓ " else "   ") + it.name + " · " + fmt(it.size) }
     MaterialAlertDialogBuilder(this)
-        .setTitle("Pilih ${if (kind == "platforms") "platform" else "sources"}")
+        .setTitle(
+            if (kind == "platforms") getString(com.tom.rv2ide.R.string.platform_pick)
+            else getString(com.tom.rv2ide.R.string.platform_sources_pick)
+        )
         .setItems(labels.toTypedArray()) { _, i -> onPick(list[i]) }
         .setNegativeButton(android.R.string.cancel, null)
         .show()
@@ -334,7 +517,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
 
   private fun install(pkg: Pkg?) {
     if (pkg == null) {
-      log("Pilih paket dulu.")
+      log(getString(com.tom.rv2ide.R.string.platform_need_pick))
       return
     }
     ensureLicense(pkg) { runInstall(listOf(pkg)) }
@@ -350,10 +533,13 @@ class PlatformInstallerActivity : AppCompatActivity() {
     }
     val text = (licenses[ref] ?: "Lisensi Android SDK. Baca di https://developer.android.com/studio/terms").take(6000)
     MaterialAlertDialogBuilder(this)
-        .setTitle("Setujui lisensi Android SDK")
+        .setTitle(getString(com.tom.rv2ide.R.string.platform_license_title))
         .setMessage(text)
-        .setPositiveButton("Saya setuju") { _, _ -> prefs.edit().putBoolean("license_$ref", true).apply(); then() }
-        .setNegativeButton("Batal", null)
+        .setPositiveButton(getString(com.tom.rv2ide.R.string.platform_license_ok)) { _, _ ->
+          prefs.edit().putBoolean("license_$ref", true).apply()
+          then()
+        }
+        .setNegativeButton(android.R.string.cancel, null)
         .show()
   }
 
@@ -364,14 +550,14 @@ class PlatformInstallerActivity : AppCompatActivity() {
     scope.launch {
       try {
         for (p in list) installOne(p)
-        stage("Selesai ✓")
+        stage(getString(com.tom.rv2ide.R.string.platform_done))
         progress(100)
         refresh()
       } catch (c: Cancelled) {
-        stage("Dibatalkan")
+        stage(getString(com.tom.rv2ide.R.string.platform_cancelled))
         log("Dibatalkan.")
       } catch (t: Throwable) {
-        stage("Gagal ✗")
+        stage(getString(com.tom.rv2ide.R.string.platform_failed))
         log("ERROR: ${t.javaClass.simpleName}: ${t.message}")
       } finally {
         release()
@@ -394,11 +580,11 @@ class PlatformInstallerActivity : AppCompatActivity() {
     verify(p, file)
     val stageDir = File(work, "stage-${System.currentTimeMillis()}").apply { mkdirs() }
     try {
-      stage("Mengekstrak ${p.name} ...")
+      stage(getString(com.tom.rv2ide.R.string.platform_extracting, p.name))
       progress(0)
       extractZip(file, stageDir)
       check()
-      stage("Memasang ke lokasi SDK ...")
+      stage(getString(com.tom.rv2ide.R.string.platform_installing))
       progress(null)
       val root = stageDir.listFiles()?.filter { it.isDirectory }?.firstOrNull() ?: stageDir
       val target = dest(p)
@@ -408,7 +594,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
         root.copyRecursively(target, overwrite = true)
       }
       if (p.path.startsWith("platforms") && !File(target, "android.jar").isFile) throw IOException("android.jar tidak ditemukan setelah ekstrak")
-      log("Terpasang di ${target.absolutePath}")
+      log(getString(com.tom.rv2ide.R.string.platform_installed_to, target.absolutePath))
       file.delete()
     } finally {
       stageDir.deleteRecursively()
@@ -454,7 +640,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
     val start = if (append) have else 0L
     val total = if (c.contentLengthLong > 0) start + c.contentLengthLong else p.size
     if (total > 0 && Environment.HOME.usableSpace < total * 3) throw IOException("Ruang kosong kurang (butuh ±${fmt(total * 3)})")
-    stage("Mengunduh ${p.name}")
+    stage(getString(com.tom.rv2ide.R.string.platform_downloading, p.name))
     var got = start
     val t0 = System.currentTimeMillis()
     var last = 0L
@@ -490,7 +676,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
 
   private fun verify(p: Pkg, f: File) {
     val sha = p.sha1 ?: return
-    stage("Memverifikasi SHA-1 ...")
+    stage(getString(com.tom.rv2ide.R.string.platform_verifying))
     progress(null)
     val md = MessageDigest.getInstance("SHA-1")
     f.inputStream().use { ins ->
@@ -550,19 +736,19 @@ class PlatformInstallerActivity : AppCompatActivity() {
   private fun autoInstall(prefixes: List<String>) {
     setBusy(true)
     progress(null)
-    stage("Menyiapkan pemasangan otomatis ...")
+    stage(getString(com.tom.rv2ide.R.string.platform_auto_setup))
     scope.launch {
       try {
         if (packages == null) loadManifest()
         val picks = prefixes.mapNotNull { pre -> packages?.filter { it.path.startsWith(pre) && !isInstalled(it) }?.maxByOrNull { it.api } }
         if (picks.isEmpty()) {
-          stage("Sudah terpasang ✓")
+          stage(getString(com.tom.rv2ide.R.string.platform_already))
           log("Tidak ada yang perlu dipasang.")
           return@launch
         }
         runOnUiThread { picks.firstOrNull()?.let { ensureLicense(it) { runInstall(picks) } } }
       } catch (t: Throwable) {
-        stage("Gagal ✗")
+        stage(getString(com.tom.rv2ide.R.string.platform_failed))
         log("ERROR: ${t.javaClass.simpleName}: ${t.message}")
       } finally {
         setBusy(false)

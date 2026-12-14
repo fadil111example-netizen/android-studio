@@ -49,7 +49,7 @@ public abstract class NonEditableEditorFragment extends
     editor.setUndoEnabled(false);
     editor.setTypefaceLineNumber(TypefaceUtilsKt.jetbrainsMono());
     editor.setTypefaceText(TypefaceUtilsKt.jetbrainsMono());
-    editor.setTextSize(8);
+    editor.setTextSize(11);
     editor.setColorScheme(SchemeAndroidIDE.newInstance(requireContext()));
   }
 

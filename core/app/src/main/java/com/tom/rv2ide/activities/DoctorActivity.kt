@@ -71,6 +71,10 @@ class DoctorActivity : AppCompatActivity() {
     runHealth()
   }
 
+  override fun onBackPressed() {
+    super.onBackPressed()
+  }
+
   override fun onDestroy() {
     super.onDestroy()
     scope.cancel()
@@ -78,13 +82,33 @@ class DoctorActivity : AppCompatActivity() {
 
   // ------------------------------------------------------------------------------------- UI
 
+  private var healthProgress: com.google.android.material.progressindicator.LinearProgressIndicator? =
+      null
+  private var headerStatus: TextView? = null
+
   private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+  /** Warna tema Material dengan fallback agar tidak pernah melempar. */
+  private fun themeColor(attr: Int, fallback: Int): Int =
+      com.google.android.material.color.MaterialColors.getColor(this, attr, fallback)
+
+  private fun accent() = themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+
+  private fun ripple(): android.graphics.drawable.Drawable? {
+    val tv = android.util.TypedValue()
+    theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
+    return if (tv.resourceId != 0) androidx.core.content.ContextCompat.getDrawable(this, tv.resourceId)
+    else null
+  }
 
   private fun actionButton(label: String, outlined: Boolean, onClick: () -> Unit): MaterialButton {
     val b =
         if (outlined) MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
         else MaterialButton(this)
     b.text = label
+    b.textSize = 14f
+    b.letterSpacing = 0f
+    b.minHeight = dp(44)
     b.layoutParams =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(8) }
@@ -93,36 +117,49 @@ class DoctorActivity : AppCompatActivity() {
   }
 
   private fun card(title: String, vararg views: View): MaterialCardView {
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)) }
-    col.addView(
-        TextView(this).apply {
-          text = title
-          textSize = 16f
-          letterSpacing = 0.01f
-          setTypeface(typeface, android.graphics.Typeface.BOLD)
-          setTextColor(
-              com.google.android.material.color.MaterialColors.getColor(
-                  this@DoctorActivity,
-                  com.google.android.material.R.attr.colorOnSurface,
-                  Color.BLACK,
-              )
+    val col =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+
+    val titleRow =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.HORIZONTAL
+          gravity = Gravity.CENTER_VERTICAL
+          addView(
+              View(this@DoctorActivity).apply {
+                background =
+                    GradientDrawable().apply {
+                      shape = GradientDrawable.OVAL
+                      setColor(accent())
+                    }
+                layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) }
+              }
+          )
+          addView(
+              TextView(this@DoctorActivity).apply {
+                text = title
+                textSize = 15f
+                letterSpacing = 0.01f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(
+                    themeColor(com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+                )
+              }
           )
         }
-    )
+    col.addView(titleRow)
     views.forEach { col.addView(it) }
+
     return MaterialCardView(this).apply {
-      radius = dp(22).toFloat()
+      radius = dp(20).toFloat()
       cardElevation = 0f
       strokeWidth = dp(1)
       strokeColor =
-          com.google.android.material.color.MaterialColors.getColor(
-              this@DoctorActivity,
-              com.google.android.material.R.attr.colorOutlineVariant,
-              Color.parseColor("#33007A52"),
-          )
+          themeColor(com.google.android.material.R.attr.colorOutlineVariant, Color.parseColor("#33007A52"))
       setCardBackgroundColor(
-          com.google.android.material.color.MaterialColors.getColor(
-              this@DoctorActivity,
+          themeColor(
               com.google.android.material.R.attr.colorSurfaceContainerLow,
               Color.parseColor("#111111"),
           )
@@ -136,24 +173,32 @@ class DoctorActivity : AppCompatActivity() {
 
   private fun textBlock() =
       TextView(this).apply {
-        textSize = 13f
+        textSize = 13.5f
         setTextIsSelectable(true)
-        setLineSpacing(dp(2).toFloat(), 1f)
+        setLineSpacing(dp(4).toFloat(), 1f)
         setTextColor(
-            com.google.android.material.color.MaterialColors.getColor(
-                this@DoctorActivity,
-                com.google.android.material.R.attr.colorOnSurfaceVariant,
-                Color.DKGRAY,
-            )
+            themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         )
-        setPadding(0, dp(8), 0, 0)
+        setPadding(0, dp(10), 0, 0)
       }
+
+  /** Animasi masuk ringan: hanya alpha + geser vertikal, aman untuk perangkat lambat. */
+  private fun animateIn(view: View, index: Int) {
+    view.alpha = 0f
+    view.translationY = dp(14).toFloat()
+    view.animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay((index * 60L).coerceAtMost(240L))
+        .setDuration(240L)
+        .start()
+  }
 
   private fun buildHeader(): View {
     val logo =
         ImageView(this).apply {
           setImageResource(com.tom.rv2ide.resources.R.drawable.ic_app_logo)
-          layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+          layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
         }
     val texts =
         LinearLayout(this).apply {
@@ -162,7 +207,7 @@ class DoctorActivity : AppCompatActivity() {
           addView(
               TextView(this@DoctorActivity).apply {
                 text = getString(R.string.doctor_title)
-                textSize = 23f
+                textSize = 22f
                 setTextColor(Color.WHITE)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
               }
@@ -170,49 +215,107 @@ class DoctorActivity : AppCompatActivity() {
           addView(
               TextView(this@DoctorActivity).apply {
                 text = getString(R.string.doctor_subtitle)
-                textSize = 12f
-                setTextColor(Color.parseColor("#CCFFFFFF"))
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#D9FFFFFF"))
+                setPadding(0, dp(3), 0, 0)
               }
           )
         }
+    headerStatus =
+        TextView(this).apply {
+          text = getString(R.string.doctor_checking)
+          textSize = 10.5f
+          setTextColor(Color.parseColor("#E6FFFFFF"))
+          setPadding(dp(10), dp(5), dp(10), dp(5))
+          background =
+              GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#33FFFFFF"))
+                setStroke(dp(1), Color.parseColor("#4DFFFFFF"))
+              }
+        }
+    val badgeRow =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.HORIZONTAL
+          gravity = Gravity.CENTER_VERTICAL
+          setPadding(0, dp(10), 0, 0)
+          addView(headerStatus)
+        }
     return LinearLayout(this).apply {
-      orientation = LinearLayout.HORIZONTAL
-      gravity = Gravity.CENTER_VERTICAL
+      orientation = LinearLayout.VERTICAL
       setPadding(dp(18), dp(18), dp(18), dp(18))
       background =
           GradientDrawable(
                   GradientDrawable.Orientation.TL_BR,
                   intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
               )
-              .apply { cornerRadius = dp(26).toFloat() }
-      addView(logo)
-      addView(texts)
+              .apply { cornerRadius = dp(24).toFloat() }
+      addView(
+          LinearLayout(this@DoctorActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(logo)
+            addView(texts)
+          }
+      )
+      addView(badgeRow)
     }
   }
 
   private fun buildUi() {
-    val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(16)) }
-    content.addView(buildHeader())
+    val content =
+        LinearLayout(this).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(dp(16), dp(18), dp(16), dp(24))
+        }
+    val header = buildHeader()
+    content.addView(header)
+
+    healthProgress =
+        com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
+          isIndeterminate = true
+          trackThickness = dp(3)
+          trackCornerRadius = dp(2)
+          setIndicatorColor(accent())
+          layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)).apply { topMargin = dp(12) }
+        }
+    content.addView(healthProgress)
 
     healthView = textBlock()
-    content.addView(card("Kesehatan sistem", healthView, actionButton("Periksa ulang", true) { runHealth() }))
-
-    projectView = textBlock().apply { text = "Belum ada proyek dipilih." }
-    resultView = textBlock()
-    content.addView(
+    val healthCard =
         card(
-            "Proyek",
-            actionButton("Pilih proyek", false) { chooseProject() },
+            getString(R.string.doctor_system),
+            healthView,
+            actionButton(getString(R.string.doctor_recheck), true) { runHealth() },
+        )
+    content.addView(healthCard)
+
+    projectView = textBlock().apply { text = getString(R.string.doctor_no_project) }
+    resultView = textBlock()
+    val projectCard =
+        card(
+            getString(R.string.doctor_project),
+            actionButton(getString(R.string.doctor_pick_project), false) { chooseProject() },
             projectView,
-            actionButton("Sesuaikan Gradle otomatis", false) { autoFixGradle() },
-            actionButton("Pilih versi Gradle manual", true) { pickGradle() },
-            actionButton("Kembalikan wrapper dari cadangan", true) { restoreWrapper() },
-            actionButton("Buat local.properties (sdk.dir)", true) { makeLocalProps() },
-            actionButton("Bersihkan cache build", true) { confirmClean() },
+            actionButton(getString(R.string.doctor_autofix), false) { autoFixGradle() },
+            actionButton(getString(R.string.doctor_manual_gradle), true) { pickGradle() },
+            actionButton(getString(R.string.doctor_restore_wrapper), true) { restoreWrapper() },
+            actionButton(getString(R.string.doctor_local_props), true) { makeLocalProps() },
+            actionButton(getString(R.string.doctor_clean), true) { confirmClean() },
             resultView,
         )
+    content.addView(projectCard)
+
+    animateIn(header, 0)
+    animateIn(healthCard, 1)
+    animateIn(projectCard, 2)
+
+    setContentView(
+        ScrollView(this).apply {
+          addView(content)
+          isVerticalScrollBarEnabled = false
+        }
     )
-    setContentView(ScrollView(this).apply { addView(content) })
   }
 
   private fun colored(text: String, color: Int): CharSequence {
@@ -229,14 +332,26 @@ class DoctorActivity : AppCompatActivity() {
   // ---------------------------------------------------------------------------- kesehatan
 
   private fun runHealth() {
-    healthView.text = "Memeriksa ..."
+    runOnUiThread {
+      healthView.text = getString(R.string.doctor_checking)
+      healthProgress?.visibility = View.VISIBLE
+      headerStatus?.text = getString(R.string.doctor_checking)
+    }
     scope.launch {
       val sb = SpannableStringBuilder()
+      var okCount = 0
+      var failCount = 0
       fun line(ok: Boolean?, text: String) {
         val (sym, col) =
             when (ok) {
-              true -> "✓" to Color.parseColor("#1FB86B")
-              false -> "✗" to Color.parseColor("#E5484D")
+              true -> {
+                okCount++
+                "✓" to Color.parseColor("#1FB86B")
+              }
+              false -> {
+                failCount++
+                "✗" to Color.parseColor("#E5484D")
+              }
               null -> "–" to Color.parseColor("#8A938C")
             }
         sb.append(colored("$sym $text", col))
@@ -290,7 +405,15 @@ class DoctorActivity : AppCompatActivity() {
       // Ruang
       val free = Environment.HOME.usableSpace
       line(free > 2L * 1073741824, "Ruang kosong: ${fmt(free)}")
-      runOnUiThread { healthView.text = sb }
+
+      val summary =
+          if (failCount == 0) getString(R.string.doctor_all_ok)
+          else getString(R.string.doctor_some_issues, failCount)
+      runOnUiThread {
+        healthView.text = sb
+        healthProgress?.visibility = View.GONE
+        headerStatus?.text = summary
+      }
     }
   }
 

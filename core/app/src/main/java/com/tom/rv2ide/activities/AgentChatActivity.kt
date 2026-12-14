@@ -140,26 +140,41 @@ class AgentChatActivity : AppCompatActivity() {
 
   // ------------------------------------------------------------------ view
 
+  /**
+   * Markwon dengan plugin tabel & tasklist plus tema kode yang nyaman dibaca.
+   *
+   * Tema dipasang lewat [AbstractMarkwonPlugin] karena `usePlugin` hanya menerima
+   * `MarkwonPlugin` (bukan `MarkwonTheme` langsung).
+   */
   private fun buildMarkwon(): Markwon {
-    val markwon =
-        Markwon.builder(this)
-            .usePlugin(LinkifyPlugin.create())
-            .usePlugin(StrikethroughPlugin.create())
-            .usePlugin(io.noties.markwon.ext.tables.TablePlugin.create(this))
-            .usePlugin(io.noties.markwon.ext.tasklist.TaskListPlugin.create(this))
-            .usePlugin(
-                io.noties.markwon.core.MarkwonTheme.builder()
-                    .codeTextSize((13 * resources.displayMetrics.scaledDensity).toInt())
-                    .codeBlockTextSize((13 * resources.displayMetrics.scaledDensity).toInt())
-                    .codeBlockMargin((10 * resources.displayMetrics.density).toInt())
-                    .codeBackgroundColor(getColor(R.color.ai_code_bg))
-                    .codeTextColor(getColor(R.color.ai_code_text))
-                    .linkColor(getColor(R.color.ai_accent))
-                    .bulletWidth((16 * resources.displayMetrics.density).toInt())
-                    .build()
-            )
-            .build()
-    return markwon
+    val density = resources.displayMetrics.density
+    val scaled = resources.displayMetrics.scaledDensity
+    val theme =
+        object : io.noties.markwon.AbstractMarkwonPlugin() {
+          override fun configureTheme(builder: io.noties.markwon.core.MarkwonTheme.Builder) {
+            builder
+                .codeTextSize((13 * scaled).toInt())
+                .codeBlockTextSize((13 * scaled).toInt())
+                .codeBlockMargin((10 * density).toInt())
+                .codeBackgroundColor(getColor(R.color.ai_code_bg))
+                .codeBlockBackgroundColor(getColor(R.color.ai_code_bg))
+                .codeTextColor(getColor(R.color.ai_code_text))
+                .linkColor(getColor(R.color.ai_accent))
+                .isLinkUnderlined(false)
+                .blockMargin((12 * density).toInt())
+                .bulletWidth((12 * density).toInt())
+                .bulletListItemStrokeWidth((1 * density).toInt())
+                .headingBreakHeight(0)
+                .thematicBreakHeight((1 * density).toInt())
+          }
+        }
+    return Markwon.builder(this)
+        .usePlugin(LinkifyPlugin.create())
+        .usePlugin(StrikethroughPlugin.create())
+        .usePlugin(io.noties.markwon.ext.tables.TablePlugin.create(this))
+        .usePlugin(io.noties.markwon.ext.tasklist.TaskListPlugin.create(this))
+        .usePlugin(theme)
+        .build()
   }
 
   private fun bindViews() {
