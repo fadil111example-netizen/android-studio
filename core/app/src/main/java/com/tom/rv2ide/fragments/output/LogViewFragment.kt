@@ -218,7 +218,7 @@ abstract class LogViewFragment :
     editor.isWordwrap = false
     editor.isUndoEnabled = false
     editor.typefaceLineNumber = jetbrainsMono()
-    editor.setTextSize(8f)
+    editor.setTextSize(11f)
     editor.typefaceText = jetbrainsMono()
     editor.isEnsurePosAnimEnabled = false
     editor.cursorAnimator =

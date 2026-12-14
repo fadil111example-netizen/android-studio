@@ -58,6 +58,7 @@ class SearchListAdapter(
     binding.title.text = file.name
     binding.icon.setImageResource(FileExtension.Factory.forFile(file).icon)
     binding.icon.setColorFilter(color, SRC_ATOP)
+    binding.count.text = matches.size.toString()
     binding.items.layoutManager = LinearLayoutManager(binding.items.context)
     binding.items.adapter = ChildAdapter(matches)
     binding.root.setOnClickListener { onFileClick(file) }
@@ -76,6 +77,7 @@ class SearchListAdapter(
     override fun onBindViewHolder(p1: ChildVH, p2: Int) {
       val match = matches[p2]
       val binding = p1.binding
+      binding.lineNumber.text = (match.start.line + 1).toString()
       CompletableFuture.runAsync {
         try {
           val scheme = SchemeAndroidIDE.newInstance(binding.text.context)

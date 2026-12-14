@@ -92,7 +92,7 @@ class DoctorActivity : AppCompatActivity() {
   private fun themeColor(attr: Int, fallback: Int): Int =
       com.google.android.material.color.MaterialColors.getColor(this, attr, fallback)
 
-  private fun accent() = themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+  private fun accent() = themeColor(android.R.attr.colorPrimary, Color.parseColor("#14B86B"))
 
   private fun ripple(): android.graphics.drawable.Drawable? {
     val tv = android.util.TypedValue()

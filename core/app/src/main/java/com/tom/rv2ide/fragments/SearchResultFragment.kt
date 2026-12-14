@@ -16,7 +16,10 @@
  */
 package com.tom.rv2ide.fragments
 
+import android.os.Bundle
+import android.view.View
 import androidx.recyclerview.widget.RecyclerView
+import com.tom.rv2ide.R
 import com.tom.rv2ide.adapters.SearchListAdapter
 
 class SearchResultFragment : RecyclerViewFragment<SearchListAdapter>() {
@@ -24,5 +27,10 @@ class SearchResultFragment : RecyclerViewFragment<SearchListAdapter>() {
   override fun onCreateAdapter(): RecyclerView.Adapter<*> {
     val noOp: (Any) -> Unit = {}
     return SearchListAdapter(emptyMap(), noOp, noOp)
+  }
+
+  override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    super.onViewCreated(view, savedInstanceState)
+    emptyStateViewModel.emptyMessage.value = getString(R.string.msg_emptyview_search)
   }
 }

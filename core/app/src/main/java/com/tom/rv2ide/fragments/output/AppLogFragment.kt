@@ -184,6 +184,8 @@ class AppLogFragment :
         
         if (DevOpsPreferences.logsenderEnabled) {
           if (isUsbDebuggingEnabled) {
+              binding.btnClear.visibility = View.VISIBLE
+              binding.btnFilterSystem.visibility = View.VISIBLE
               showLogWireHeader()
               bindToLogService()
           }
@@ -194,6 +196,11 @@ class AppLogFragment :
     }
     
     private fun setupMenu() {
+        binding.btnFilterSystem.text = if (filterSystemLogs) {
+            getString(R.string.action_show_system_logs)
+        } else {
+            getString(R.string.action_hide_system_logs)
+        }
         binding.btnClear.setOnClickListener {
             clearOutput()
             if (isUsbDebuggingEnabled) {
@@ -227,7 +234,7 @@ class AppLogFragment :
         editor.isWordwrap = false
         editor.isUndoEnabled = false
         editor.typefaceLineNumber = jetbrainsMono()
-        editor.setTextSize(8f)
+        editor.setTextSize(11f)
         editor.typefaceText = jetbrainsMono()
         editor.inputType = InputType.TYPE_NULL
         editor.cursorAnimator =

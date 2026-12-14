@@ -143,7 +143,7 @@ class PlatformInstallerActivity : AppCompatActivity() {
                 background =
                     GradientDrawable().apply {
                       shape = GradientDrawable.OVAL
-                      setColor(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#14B86B")))
+                      setColor(themeColor(android.R.attr.colorPrimary, Color.parseColor("#14B86B")))
                     }
                 layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) }
               }
@@ -295,8 +295,8 @@ class PlatformInstallerActivity : AppCompatActivity() {
     progressBar =
         ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
           max = 100
-          progressTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
-          indeterminateTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
+          progressTintList = ColorStateList.valueOf(themeColor(android.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
+          indeterminateTintList = ColorStateList.valueOf(themeColor(android.R.attr.colorPrimary, Color.parseColor("#1FB86B")))
         }
     logView =
         TextView(this).apply {

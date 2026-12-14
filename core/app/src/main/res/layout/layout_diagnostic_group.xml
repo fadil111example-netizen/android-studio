@@ -1,23 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-  xmlns:android="http://schemas.android.com/apk/res/android"
+
+<!--
+  ~  This file is part of AndroidIDE.
+  ~
+  ~  AndroidIDE is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidIDE is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:background="?attr/colorSurface"
-  android:orientation="vertical"
+  android:layout_marginStart="12dp"
+  android:layout_marginTop="8dp"
+  android:layout_marginEnd="12dp"
+  app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+  app:cardCornerRadius="16dp"
+  app:cardElevation="0dp"
+  app:strokeColor="?attr/colorOutlineVariant"
+  app:strokeWidth="1dp"
   tools:ignore="Overdraw">
 
-  <include
-    android:id="@+id/info"
-    layout="@layout/layout_diagnostic_item" />
-
-  <androidx.recyclerview.widget.RecyclerView
-    android:id="@+id/diagnostics"
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    tools:listitem="@layout/layout_diagnostic_item" />
+    android:orientation="vertical"
+    android:paddingBottom="6dp">
 
-</LinearLayout>
+    <include
+      android:id="@+id/info"
+      layout="@layout/layout_diagnostic_item" />
+
+    <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/diagnostics"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:nestedScrollingEnabled="false"
+      android:paddingStart="6dp"
+      android:paddingEnd="6dp"
+      tools:itemCount="2"
+      tools:listitem="@layout/layout_diagnostic_item" />
+
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

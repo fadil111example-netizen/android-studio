@@ -156,6 +156,8 @@
   <string name="platform_auto_setup">Menyiapkan pemasangan otomatis…</string>
   <string name="platform_already">Sudah terpasang ✓</string>
   <string name="clone_url_empty">URL repo masih kosong.</string>
+  <string name="action_clear_logs">Bersihkan log</string>
+  <string name="msg_emptyview_search">Hasil pencarian muncul di sini. Tekan ikon cari untuk mulai.</string>
 
   <string name="github_title">GitHub</string>
   <string name="github_subtitle">Clone · Push · Build · Unduh APK</string>
