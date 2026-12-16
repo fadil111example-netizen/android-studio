@@ -71,7 +71,9 @@ sealed class AgentEvent {
  */
 object AgentRuntime {
 
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val scope = CoroutineScope(
+      SupervisorJob() + Dispatchers.IO.limitedParallelism(4)
+  )
 
   private val _events =
       MutableSharedFlow<AgentEvent>(
@@ -305,7 +307,7 @@ object AgentRuntime {
 
     _events.emit(AgentEvent.Started(session.id, turnIndex))
 
-    val maxRounds = 14
+    val maxRounds = 32
     var round = 0
 
     while (round < maxRounds) {
@@ -332,10 +334,10 @@ object AgentRuntime {
                 tools,
                 onText = { chunk ->
                   collectedText.append(chunk)
-                  scope.launch { _events.emit(AgentEvent.Delta(session.id, turnIndex, chunk)) }
+                  _events.tryEmit(AgentEvent.Delta(session.id, turnIndex, chunk))
                 },
                 onReasoning = { chunk ->
-                  scope.launch { _events.emit(AgentEvent.Reasoning(session.id, turnIndex, chunk)) }
+                  _events.tryEmit(AgentEvent.Reasoning(session.id, turnIndex, chunk))
                 },
             )
           } else {
@@ -345,10 +347,10 @@ object AgentRuntime {
                 tools,
                 onText = { chunk ->
                   collectedText.append(chunk)
-                  scope.launch { _events.emit(AgentEvent.Delta(session.id, turnIndex, chunk)) }
+                  _events.tryEmit(AgentEvent.Delta(session.id, turnIndex, chunk))
                 },
                 onReasoning = { chunk ->
-                  scope.launch { _events.emit(AgentEvent.Reasoning(session.id, turnIndex, chunk)) }
+                  _events.tryEmit(AgentEvent.Reasoning(session.id, turnIndex, chunk))
                 },
             )
           }

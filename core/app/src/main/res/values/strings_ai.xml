@@ -119,7 +119,6 @@
   <string name="doctor_all_ok">Semua siap ✓</string>
   <string name="doctor_some_issues">%1$d masalah</string>
   <string name="clone_subtitle">Tempel URL repo GitHub/GitLab, pilih opsi, lalu Clone.</string>
-  <string name="clone_checking">Memeriksa URL…</string>
   <string name="platform_title">Platform SDK</string>
   <string name="platform_subtitle">Android 35 · 36 · 37 dan seterusnya, dari repositori Google</string>
   <string name="platform_idle">Siap</string>
@@ -200,10 +199,13 @@
   <string name="ai_attach_zip_entries">%1$d berkas di dalam arsip</string>
   <string name="ai_attach_folder_entries">%1$d berkas di dalam folder</string>
   <string name="ai_attach_image_hint">Gambar akan dianalisis oleh agen (butuh model vision).</string>
-  <string name="ai_attach_none">Belum ada lampiran</string>
   <string name="ai_attach_added">Lampiran ditambahkan</string>
 
   <!-- Status & kualitas balasan agen -->
+  <string name="build_result_ready">Build sukses · %1$s siap dipasang</string>
+  <string name="build_result_failed">Build gagal — periksa log di atas</string>
+  <string name="build_action_install">Pasang</string>
+  <string name="build_action_share">Bagikan</string>
   <string name="ai_status_thinking">Agen sedang berpikir…</string>
   <string name="ai_status_working">Agen sedang bekerja…</string>
   <string name="ai_status_streaming">Menyusun jawaban…</string>
@@ -224,4 +226,5 @@
   <string name="splash_tagline">KODE · IDE · AI AGENT</string>
   <string name="splash_badge">AI Agent siap membantu</string>
   <string name="splash_footer">Dibuat dengan ❤ untuk pengembang Android</string>
+  <string name="splash_status">Memuat ruang kerja…</string>
 </resources>

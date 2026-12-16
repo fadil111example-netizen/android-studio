@@ -17,8 +17,63 @@
   ~   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
   -->
 
-<com.tom.rv2ide.editor.ui.IDEEditor
-  xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/editor"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
-  android:layout_height="match_parent" />
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+
+  <HorizontalScrollView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="false"
+    android:scrollbars="none">
+
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="10dp"
+      android:paddingTop="8dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="8dp">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:text="@string/ide_logs"
+        android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+        android:textColor="?attr/colorOnSurface" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnClear"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="36dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="10dp"
+        android:text="@string/action_clear_logs"
+        android:textSize="12sp"
+        app:icon="@drawable/ic_clear_all"
+        app:iconSize="18dp"
+        app:iconPadding="5dp" />
+
+    </LinearLayout>
+
+  </HorizontalScrollView>
+
+  <com.tom.rv2ide.editor.ui.IDEEditor
+    android:id="@+id/editor"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:background="@android:color/transparent" />
+
+</LinearLayout>

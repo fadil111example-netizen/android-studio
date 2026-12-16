@@ -309,6 +309,10 @@ constructor(
     pagerAdapter.buildOutputFragment?.clearOutput()
   }
 
+  fun showBuildResult(success: Boolean) {
+    runOnUiThread { pagerAdapter.buildOutputFragment?.onBuildResult(success) }
+  }
+
   fun handleDiagnosticsResultVisibility(errorVisible: Boolean) {
     runOnUiThread { pagerAdapter.diagnosticsFragment?.isEmpty = errorVisible }
   }
@@ -369,6 +373,38 @@ constructor(
       binding.buildStatus.let {
         it.statusText.gravity = gravity
         it.statusText.text = text
+        // Ikon status mengikuti konteks teks: sukses, gagal, sedang sinkron, atau netral.
+        val lower = text.toString().lowercase()
+        val (iconRes, tintRes) =
+            when {
+              lower.contains("build successful") ||
+                  lower.contains("build sukses") ||
+                  lower.contains("berhasil") ||
+                  lower.contains("initialized") ||
+                  lower.contains("siap") ->
+                  R.drawable.ic_ai_check to R.color.ai_ok
+              lower.contains("build failed") ||
+                  lower.contains("gagal") ||
+                  lower.contains("failed") ||
+                  lower.contains("error") ->
+                  R.drawable.ic_error to R.color.ai_danger
+              lower.contains("sync") ||
+                  lower.contains("initializ") ||
+                  lower.contains("configure") ||
+                  lower.contains("memuat") ||
+                  lower.contains("menyiapkan") ->
+                  R.drawable.ic_sync to R.color.ai_accent_dark
+              else -> R.drawable.ic_terminal to 0
+            }
+        it.statusIcon.setImageResource(iconRes)
+        if (tintRes != 0) {
+          it.statusIcon.imageTintList =
+              android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, tintRes))
+          it.statusIcon.alpha = 1f
+        } else {
+          it.statusIcon.imageTintList = null
+          it.statusIcon.alpha = 0.75f
+        }
       }
     }
   }

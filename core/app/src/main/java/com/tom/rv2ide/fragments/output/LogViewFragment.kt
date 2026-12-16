@@ -54,7 +54,7 @@ abstract class LogViewFragment :
     private val log = LoggerFactory.getLogger(LogViewFragment::class.java)
 
     /** The maximum number of characters to append to the editor in case of huge log texts. */
-    const val MAX_CHUNK_SIZE = 10000
+    const val MAX_CHUNK_SIZE = 20000
 
     /**
      * The time duration, in milliseconds which is used to determine whether logs are too frequent
@@ -74,7 +74,7 @@ abstract class LogViewFragment :
      * Trim the logs when the number of lines reaches this value. Only [MAX_LINE_COUNT] number of
      * lines are kept in the logs.
      */
-    const val TRIM_ON_LINE_COUNT = 5000
+    const val TRIM_ON_LINE_COUNT = 8000
 
     /**
      * The maximum number of lines that are shown in the log view. This value must be less than
@@ -212,6 +212,7 @@ abstract class LogViewFragment :
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
     val editor = this.binding.editor
+    binding.btnClear.setOnClickListener { clearOutput() }
     editor.props.autoIndent = false
     editor.isEditable = false
     editor.dividerWidth = 0f
@@ -279,6 +280,12 @@ abstract class LogViewFragment :
   }
 
   override fun clearOutput() {
-    _binding?.editor?.setText("")?.also { emptyStateViewModel.isEmpty.value = true }
+    logHandler.removeCallbacks(logRunnable)
+    cacheLock.withLock {
+      cache.clear()
+      cacheLineTrack.clear()
+    }
+    _binding?.editor?.setText("")
+    emptyStateViewModel.isEmpty.value = true
   }
 }

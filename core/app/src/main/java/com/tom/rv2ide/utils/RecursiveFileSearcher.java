@@ -78,6 +78,10 @@ public class RecursiveFileSearcher {
     private final List<String> exts;
     private final List<File> dirs;
 
+    /** Batas aman agar pencarian di proyek raksasa tidak membekukan perangkat. */
+    private static final int MAX_FILES = 6000;
+    private static final int MAX_MATCHES = 3000;
+
     public Searcher(String query, List<String> exts, List<File> dirs) {
       this.query = query;
       this.exts = exts;
@@ -87,11 +91,21 @@ public class RecursiveFileSearcher {
     @Override
     public Map<File, List<SearchResult>> call() throws Exception {
       final Map<File, List<SearchResult>> result = new HashMap<>();
+      int scannedFiles = 0;
+      int totalMatches = 0;
+      final Pattern pattern = Pattern.compile(Pattern.quote(this.query));
       for (int i = 0; i < dirs.size(); i++) {
+        if (scannedFiles >= MAX_FILES || totalMatches >= MAX_MATCHES) {
+          break;
+        }
         final File dir = dirs.get(i);
         final List<File> files =
             FileUtils.listFilesInDirWithFilter(dir, new MultiFileFilter(exts), true);
         for (int j = 0; files != null && j < files.size(); j++) {
+          if (scannedFiles >= MAX_FILES || totalMatches >= MAX_MATCHES) {
+            break;
+          }
+          scannedFiles++;
           final File file = files.get(j);
           if (file.isDirectory()) {
             continue;
@@ -102,7 +116,7 @@ public class RecursiveFileSearcher {
           }
           final Content content = new Content(text);
           final List<SearchResult> ranges = new ArrayList<>();
-          Matcher matcher = Pattern.compile(Pattern.quote(this.query)).matcher(text);
+          Matcher matcher = pattern.matcher(text);
           while (matcher.find()) {
             final Range range = new Range();
             final CharPosition start = content.getIndexer().getCharPosition(matcher.start());
@@ -120,6 +134,10 @@ public class RecursiveFileSearcher {
             String match =
                 content.subContent(start.line, start.column, end.line, end.column).toString();
             ranges.add(new SearchResult(range, file, sub.replaceAll("\\s+", " "), match));
+            totalMatches++;
+            if (totalMatches >= MAX_MATCHES) {
+              break;
+            }
           }
           if (ranges.size() > 0) {
             result.put(file, ranges);

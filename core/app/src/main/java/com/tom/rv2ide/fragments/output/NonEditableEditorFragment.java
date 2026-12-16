@@ -41,7 +41,7 @@ public abstract class NonEditableEditorFragment extends
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
     getEmptyStateViewModel().getEmptyMessage().setValue(createEmptyStateMessage());
-    final var editor = getBinding().getRoot();
+    final var editor = getBinding().editor;
     editor.setEditable(false);
     editor.setDividerWidth(0);
     editor.setEditorLanguage(new EmptyLanguage());

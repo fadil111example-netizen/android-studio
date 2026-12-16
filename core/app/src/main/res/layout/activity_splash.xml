@@ -6,7 +6,16 @@
   ~  it under the terms of the GNU General Public License as published by
   ~  the Free Software Foundation, either version 3 of the License, or
   ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~  along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
   -->
+
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
@@ -24,28 +33,28 @@
 
     <!-- Logo + glow + cincin -->
     <FrameLayout
-      android:layout_width="168dp"
-      android:layout_height="168dp">
+      android:layout_width="148dp"
+      android:layout_height="148dp">
 
       <View
         android:id="@+id/splashGlow"
-        android:layout_width="168dp"
-        android:layout_height="168dp"
+        android:layout_width="148dp"
+        android:layout_height="148dp"
         android:background="@drawable/bg_splash_glow" />
 
       <View
         android:id="@+id/splashRing"
-        android:layout_width="150dp"
-        android:layout_height="150dp"
+        android:layout_width="132dp"
+        android:layout_height="132dp"
         android:layout_gravity="center"
         android:background="@drawable/bg_splash_ring"
-        android:transformPivotX="75dp"
-        android:transformPivotY="75dp" />
+        android:transformPivotX="66dp"
+        android:transformPivotY="66dp" />
 
       <ImageView
         android:id="@+id/splashLogo"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
         android:layout_gravity="center"
         android:contentDescription="@string/app_name"
         android:src="@drawable/ic_splash_logo" />
@@ -55,35 +64,35 @@
       android:id="@+id/splashTitle"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="22dp"
-      android:letterSpacing="0.04"
+      android:layout_marginTop="18dp"
+      android:letterSpacing="0.01"
       android:text="@string/app_name"
-      android:textColor="#FFFFFFFF"
-      android:textSize="24sp"
+      android:textColor="#FF10261D"
+      android:textSize="26sp"
       android:textStyle="bold" />
 
     <TextView
       android:id="@+id/splashTagline"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="6dp"
-      android:alpha="0.7"
-      android:letterSpacing="0.12"
+      android:layout_marginTop="5dp"
+      android:alpha="0.72"
+      android:letterSpacing="0.14"
       android:text="@string/splash_tagline"
-      android:textColor="#FFFFFFFF"
-      android:textSize="11sp" />
+      android:textColor="#FF3C5A4D"
+      android:textSize="10.5sp" />
 
-    <!-- Bar kemajuan -->
+    <!-- Bar kemajuan tipis ala IDE -->
     <FrameLayout
-      android:layout_width="140dp"
-      android:layout_height="4dp"
-      android:layout_marginTop="26dp"
-      android:background="#22FFFFFF">
+      android:layout_width="128dp"
+      android:layout_height="3dp"
+      android:layout_marginTop="24dp"
+      android:background="#1F14B86B">
 
       <View
         android:id="@+id/splashBar"
-        android:layout_width="56dp"
-        android:layout_height="4dp"
+        android:layout_width="44dp"
+        android:layout_height="3dp"
         android:background="@drawable/bg_splash_bar"
         android:transformPivotX="0dp" />
     </FrameLayout>
@@ -93,16 +102,16 @@
       android:id="@+id/splashBadge"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="22dp"
+      android:layout_marginTop="18dp"
       android:background="@drawable/bg_splash_badge"
-      android:letterSpacing="0.05"
+      android:letterSpacing="0.04"
       android:paddingStart="14dp"
       android:paddingTop="6dp"
       android:paddingEnd="14dp"
       android:paddingBottom="6dp"
       android:text="@string/splash_badge"
-      android:textColor="#FF9CF2C8"
-      android:textSize="11sp" />
+      android:textColor="#FF0F7A52"
+      android:textSize="10.5sp" />
   </LinearLayout>
 
   <TextView
@@ -110,9 +119,23 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom|center_horizontal"
-    android:layout_marginBottom="30dp"
-    android:alpha="0.45"
+    android:layout_marginBottom="28dp"
+    android:alpha="0.42"
     android:text="@string/splash_footer"
-    android:textColor="#FFFFFFFF"
+    android:textColor="#FF3C5A4D"
+    android:textSize="10sp" />
+
+  <!-- Teks status di bawah tengah ala Android Studio -->
+  <TextView
+    android:id="@+id/splashStatus"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|start"
+    android:layout_marginStart="20dp"
+    android:layout_marginBottom="58dp"
+    android:alpha="0.5"
+    android:letterSpacing="0.02"
+    android:text="@string/splash_status"
+    android:textColor="#FF3C5A4D"
     android:textSize="10sp" />
 </FrameLayout>

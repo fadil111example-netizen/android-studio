@@ -62,6 +62,7 @@ class SplashActivity : Activity() {
     val bar = findViewById<View>(R.id.splashBar)
     val badge = findViewById<View>(R.id.splashBadge)
     val footer = findViewById<View>(R.id.splashFooter)
+    val status = findViewById<View>(R.id.splashStatus)
 
     // Glow: denyut alpha pelan (2 siklus) lalu berhenti, jadi tidak memakan CPU terus-menerus.
     glow.alpha = 0f
@@ -128,7 +129,10 @@ class SplashActivity : Activity() {
     footer.alpha = 0f
     footer.animate().alpha(0.45f).setStartDelay(300).setDuration(240).start()
 
-    handler.postDelayed(goNext, 520)
+    status.alpha = 0f
+    status.animate().alpha(0.5f).setStartDelay(180).setDuration(240).start()
+
+    handler.postDelayed(goNext, 560)
   }
 
   override fun onDestroy() {

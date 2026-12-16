@@ -68,16 +68,16 @@ data class ChatAttachment(
 object AttachmentReader {
 
   /** Batas teks yang dikirim ke model per lampiran. */
-  const val MAX_TEXT = 220_000
+  const val MAX_TEXT = 480_000
 
   /** Batas ukuran berkas yang mau dibaca sebagai teks. */
-  const val MAX_FILE_BYTES = 4L * 1024 * 1024
+  const val MAX_FILE_BYTES = 8L * 1024 * 1024
 
   /** Batas gambar (setelah dikompres ulang). */
-  private const val MAX_IMAGE_EDGE = 1280
+  private const val MAX_IMAGE_EDGE = 1600
 
   /** Batas jumlah entri yang dibaca dari ZIP/folder. */
-  private const val MAX_ENTRIES = 400
+  private const val MAX_ENTRIES = 900
 
   private val codeExts =
       setOf(

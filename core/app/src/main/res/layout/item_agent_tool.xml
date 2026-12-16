@@ -61,7 +61,7 @@
       android:layout_marginStart="8dp"
       android:layout_weight="1"
       android:ellipsize="end"
-      android:maxLines="1"
+      android:maxLines="2"
       android:textAppearance="@style/TextAppearance.Material3.BodySmall"
       android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -99,7 +99,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="4dp"
     android:background="@drawable/bg_ai_code_block"
-    android:maxHeight="260dp"
+    android:maxHeight="420dp"
     android:visibility="gone">
 
     <TextView

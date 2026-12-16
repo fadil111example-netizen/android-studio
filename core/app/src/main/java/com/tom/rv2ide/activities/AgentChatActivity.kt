@@ -115,6 +115,11 @@ class AgentChatActivity : AppCompatActivity() {
 
   private val liveReasoning = HashMap<Int, StringBuilder>()
 
+  /** Throttle flush UI streaming agar gulir chat tetap mulus. */
+  private val streamHandler = android.os.Handler(android.os.Looper.getMainLooper())
+  private var streamFlushPending = false
+  private val STREAM_FLUSH_MS = 60L
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.activity_agent_chat)
@@ -208,9 +213,16 @@ class AgentChatActivity : AppCompatActivity() {
             onOpenFile = { path, line -> openFile(path, line) },
             onCopy = { text -> copy(text) },
         )
-    list.layoutManager = LinearLayoutManager(this)
+    val lm = LinearLayoutManager(this)
+    lm.isItemPrefetchEnabled = true
+    lm.initialPrefetchItemCount = 6
+    list.layoutManager = lm
     list.adapter = adapter
     list.itemAnimator = null // animasi masuk diatur per-baris agar streaming tetap mulus
+    list.setHasFixedSize(false)
+    list.setItemViewCacheSize(12)
+    list.isNestedScrollingEnabled = false
+    list.setRecycledViewPool(RecyclerView.RecycledViewPool().apply { setMaxRecycledViews(ChatRow.Kind.TEXT.ordinal, 8) })
   }
 
   private fun setupComposer() {
@@ -512,20 +524,20 @@ class AgentChatActivity : AppCompatActivity() {
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
         launch {
-          AgentRuntime.events.collectLatest { event ->
+          AgentRuntime.events.collect { event ->
             when (event) {
               is AgentEvent.Started -> {
                 if (event.sessionId == session?.id) refreshRunningUi()
               }
               is AgentEvent.Delta -> {
-                if (event.sessionId != session?.id) return@collectLatest
+                if (event.sessionId != session?.id) return@collect
                 val ti = event.turnIndex
                 val buf = liveText.getOrPut(ti) { StringBuilder() }
                 buf.append(event.text)
                 streamUpdate(ti)
               }
               is AgentEvent.Reasoning -> {
-                if (event.sessionId != session?.id) return@collectLatest
+                if (event.sessionId != session?.id) return@collect
                 val buf = liveReasoning.getOrPut(event.turnIndex) { StringBuilder() }
                 buf.append(event.text)
                 streamUpdate(event.turnIndex)
@@ -537,7 +549,7 @@ class AgentChatActivity : AppCompatActivity() {
                 refreshRunningUi()
               }
               is AgentEvent.Finished -> {
-                if (event.sessionId != session?.id) return@collectLatest
+                if (event.sessionId != session?.id) return@collect
                 liveText.clear()
                 liveReasoning.clear()
                 rebuildRows(scrollToEnd = true)
@@ -557,17 +569,43 @@ class AgentChatActivity : AppCompatActivity() {
 
   /** Update hanya baris streaming supaya tidak flicker dan hemat CPU. */
   private fun streamUpdate(turnIndex: Int) {
-    val rows = buildRows()
-    val target = rows.firstOrNull { it.streaming }
-    if (target == null) {
-      rebuildRows(scrollToEnd = isAtBottom())
-      return
-    }
-    adapter.submitList(rows) {
-      val idx = rows.indexOfFirst { it.id == target.id }
-      if (idx >= 0 && isAtBottom()) list.scrollToPosition(rows.size - 1)
-    }
+    if (streamFlushPending) return
+    streamFlushPending = true
+    streamHandler.postDelayed(streamFlush, STREAM_FLUSH_MS)
   }
+
+  /**
+   * Throttle pembaruan UI streaming (~60 ms). Delta token masuk sangat cepat; tanpa throttle
+   * seluruh daftar baris dan markdown akan dirender ulang puluhan kali per detik dan membuat
+   * gulir chat tersendat.
+   */
+  private val streamFlush =
+      Runnable {
+        streamFlushPending = false
+        val rows = buildRows()
+        if (rows.isEmpty()) return@Runnable
+        val target = rows.lastOrNull { it.streaming }
+        if (target == null) {
+          rebuildRows(scrollToEnd = isAtBottom())
+          return@Runnable
+        }
+        // Cari indeks target di daftar adapter saat ini, lalu buat salinan ringan hanya untuk
+        // mengganti satu baris; DiffUtil akan mendeteksi satu perubahan saja.
+        val current = adapter.currentList
+        val idx = current.indexOfFirst { it.id == target.id }
+        if (idx >= 0) {
+          val updated = ArrayList<ChatRow>(current.size + 1)
+          updated.addAll(current.subList(0, idx))
+          updated.add(target)
+          if (idx + 1 < current.size) updated.addAll(current.subList(idx + 1, current.size))
+          adapter.submitList(updated) {
+            if (isAtBottom()) list.scrollToPosition(updated.size - 1)
+          }
+          updateStatusBar(true)
+        } else {
+          rebuildRows(scrollToEnd = isAtBottom())
+        }
+      }
 
   private fun isAtBottom(): Boolean {
     val lm = list.layoutManager as? LinearLayoutManager ?: return true
@@ -720,6 +758,11 @@ class AgentChatActivity : AppCompatActivity() {
     refreshChips()
     rebuildRows(scrollToEnd = true)
     refreshRunningUi()
+  }
+
+  override fun onDestroy() {
+    streamHandler.removeCallbacksAndMessages(null)
+    super.onDestroy()
   }
 
   private fun toast(msg: String) {

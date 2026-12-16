@@ -165,15 +165,19 @@ class AgentMessageAdapter(
     private val copy: View = view.findViewById(R.id.copyButton)
 
     fun bind(row: ChatRow) {
-      // Markdown diproses di Markwon (cache internal), tetap ringan untuk pesan pendek.
-      val source = if (row.streaming) row.text + "▍" else row.text
+      // Saat streaming, tampilkan teks polos agar tiap delta tetap ringan (tanpa parse markdown
+      // ulang di main thread). Markdown penuh dirender sekali saat pesan selesai.
       val rendered =
-          try {
-            markwon.toMarkdown(source)
-          } catch (e: Throwable) {
-            null
+          if (row.streaming) {
+            row.text + "▍"
+          } else {
+            try {
+              markwon.toMarkdown(row.text)
+            } catch (e: Throwable) {
+              row.text
+            }
           }
-      text.text = rendered ?: source
+      text.text = rendered
       copy.setOnClickListener { onCopy(row.text) }
       copy.alpha = if (row.streaming) 0.35f else 1f
     }
@@ -193,7 +197,7 @@ class AgentMessageAdapter(
     fun bind(row: ChatRow) {
       name.text = toolLabel(row.toolName)
       val firstLine = row.text.lineSequence().firstOrNull().orEmpty()
-      summary.text = if (row.streaming) context().getString(R.string.ai_chat_tool_running) else firstLine.take(90)
+      summary.text = if (row.streaming) context().getString(R.string.ai_chat_tool_running) else firstLine.take(220)
 
       if (row.streaming) {
         progress.visibility = View.VISIBLE
@@ -206,14 +210,14 @@ class AgentMessageAdapter(
             itemView.context.getColorStateList(if (row.toolOk) R.color.ai_ok else R.color.ai_danger)
         summary.text = when {
           firstLine.isBlank() -> itemView.context.getString(if (row.toolOk) R.string.ai_chat_tool_ok else R.string.ai_chat_tool_fail)
-          else -> firstLine.take(90)
+          else -> firstLine.take(220)
         }
       }
 
       val expanded = expandedTools.contains(row.id)
       bodyScroll.visibility = if (expanded) View.VISIBLE else View.GONE
       chevron.rotation = if (expanded) 90f else 0f
-      body.text = if (row.text.length > 20000) row.text.take(20000) + "\n…" else row.text
+      body.text = if (row.text.length > 60000) row.text.take(60000) + "\n…" else row.text
 
       header.setOnClickListener {
         val nowExpanded = !expandedTools.contains(row.id)

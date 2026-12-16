@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:hint="@string/ai_agent_prompt_hint"
             android:inputType="textMultiLine"
-            android:maxLines="5"
+            android:maxLines="8"
             android:minLines="2" />
 
     </com.google.android.material.textfield.TextInputLayout>

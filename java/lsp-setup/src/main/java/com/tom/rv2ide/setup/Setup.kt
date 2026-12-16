@@ -51,17 +51,44 @@ class Setup(private val context: Context) {
     scope.launch {
       withContext(Dispatchers.IO) {
         val serversToInstall = mutableListOf<Pair<String, String>>()
-        
-        val hasCppFiles = checkForFiles(projectDir, cppExtensions)
-        if (hasCppFiles && !isServerInstalled("clang")) {
-          serversToInstall.add("clang" to context.getString(R.string.project_contians_clang_title))
+
+        val needClang = !isServerInstalled("clang")
+        val needKotlin = !isServerInstalled("kotlin")
+
+        if (needClang || needKotlin) {
+          // Satu kali telusur saja (sebelumnya dua kali walkTopDown penuh) dan berhenti lebih awal
+          // begitu semua ekstensi yang dicari sudah ditemukan.
+          var hasCpp = false
+          var hasKotlin = false
+          if (projectDir.exists() && projectDir.isDirectory) {
+            try {
+              for (file in projectDir.walkTopDown()) {
+                if (!file.isFile) {
+                  continue
+                }
+                val ext = file.extension.lowercase()
+                if (needClang && !hasCpp && cppExtensions.contains(ext)) {
+                  hasCpp = true
+                }
+                if (needKotlin && !hasKotlin && kotlinExtensions.contains(ext)) {
+                  hasKotlin = true
+                }
+                if ((!needClang || hasCpp) && (!needKotlin || hasKotlin)) {
+                  break
+                }
+              }
+            } catch (e: Exception) {
+              // Abaikan error traversal (mis. izin akses) dan lanjut dengan hasil sejauh ini.
+            }
+          }
+          if (hasCpp) {
+            serversToInstall.add("clang" to context.getString(R.string.project_contians_clang_title))
+          }
+          if (hasKotlin) {
+            serversToInstall.add("kotlin" to context.getString(R.string.project_contians_kotlin_title))
+          }
         }
-        
-        val hasKotlinFiles = checkForFiles(projectDir, kotlinExtensions)
-        if (hasKotlinFiles && !isServerInstalled("kotlin")) {
-          serversToInstall.add("kotlin" to context.getString(R.string.project_contians_kotlin_title))
-        }
-        
+
         serversToInstall
       }.let { servers ->
         if (servers.isNotEmpty()) {
@@ -70,16 +97,6 @@ class Setup(private val context: Context) {
           onComplete?.invoke(false)
         }
       }
-    }
-  }
-  
-  private fun checkForFiles(directory: File, extensions: Set<String>): Boolean {
-    if (!directory.exists() || !directory.isDirectory) {
-      return false
-    }
-    
-    return directory.walkTopDown().any { file ->
-      file.isFile && extensions.contains(file.extension.lowercase())
     }
   }
   

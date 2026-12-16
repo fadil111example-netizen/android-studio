@@ -1,35 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ~  This file is part of AndroidCodeStudio.
-  ~  Licensed under the GNU General Public License v3.0 or later.
+  ~
+  ~  AndroidCodeStudio is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  AndroidCodeStudio is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~  along with AndroidCodeStudio.  If not, see <https://www.gnu.org/licenses/>.
   -->
-<!-- Latar splash: gradien diagonal gelap-hijau dengan tiga lapis kedalaman. -->
+
+<!-- Latar splash ala Android Studio: terang, bersih, dengan glow hijau lembut. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item>
     <shape android:shape="rectangle">
       <gradient
-        android:angle="315"
-        android:centerColor="#0C3B45"
-        android:endColor="#050E16"
-        android:startColor="#0A2430"
+        android:angle="270"
+        android:centerColor="#F5FBF7"
+        android:endColor="#E6F5EC"
+        android:startColor="#FFFFFF"
         android:type="linear" />
     </shape>
   </item>
   <item>
     <shape android:shape="oval">
       <gradient
-        android:centerColor="#3314B86B"
+        android:centerColor="#2214B86B"
         android:endColor="#0014B86B"
-        android:gradientRadius="280dp"
+        android:gradientRadius="260dp"
         android:type="radial" />
     </shape>
   </item>
   <item android:gravity="bottom">
     <shape android:shape="oval">
       <gradient
-        android:centerColor="#3314B86B"
-        android:endColor="#000A2430"
-        android:gradientRadius="180dp"
+        android:centerColor="#1A14B86B"
+        android:endColor="#00000000"
+        android:gradientRadius="200dp"
         android:type="radial" />
     </shape>
   </item>

@@ -108,6 +108,7 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     GeneralPreferences.isFirstBuild = false
     activity.editorViewModel.isBuildInProgress = false
 
+    activity.content.bottomSheet.showBuildResult(true)
     activity.flashSuccess(R.string.build_status_sucess)
   }
 
@@ -127,6 +128,7 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     GeneralPreferences.isFirstBuild = false
     activity.editorViewModel.isBuildInProgress = false
 
+    activity.content.bottomSheet.showBuildResult(false)
     activity.flashError(R.string.build_status_failed)
   }
 
@@ -135,7 +137,7 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 
     line?.let { activity.appendBuildOutput(it) }
     // TODO This can be handled better when ProgressEvents are received from Tooling API server
-    if (line!!.contains("BUILD SUCCESSFUL") || line.contains("BUILD FAILED")) {
+    if (line != null && (line.contains("BUILD SUCCESSFUL") || line.contains("BUILD FAILED"))) {
       activity.setStatus(line)
     }
   }

@@ -16,6 +16,6 @@
   -->
 
 <resources>
-  <color name="splash_bg">#0B2B3A</color>
+  <color name="splash_bg">#F5FBF7</color>
   <color name="splash_icon_tint">@color/primaryIconColor</color>
 </resources>

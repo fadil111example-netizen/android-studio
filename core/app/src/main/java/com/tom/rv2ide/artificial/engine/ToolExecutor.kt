@@ -39,7 +39,7 @@ class ToolExecutor(
 ) {
 
   /** Batas jumlah karakter yang dikirim balik ke model supaya konteks tidak meledak. */
-  private val maxOutput = 24_000
+  private val maxOutput = 48_000
 
   private val skipDirs =
       setOf(
@@ -293,8 +293,8 @@ class ToolExecutor(
       for ((idx, line) in lines.withIndex()) {
         if (!regex.containsMatchIn(line)) continue
         matches++
-        if (matches > 200) {
-          sb.appendLine("… hasil dipotong setelah 200 kecocokan.")
+        if (matches > 600) {
+          sb.appendLine("… hasil dipotong setelah 600 kecocokan.")
           break@outer
         }
         val r = rel(f.path)

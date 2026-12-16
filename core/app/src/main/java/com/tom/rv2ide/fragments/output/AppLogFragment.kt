@@ -71,10 +71,10 @@ class AppLogFragment :
     companion object {
         private val log = LoggerFactory.getLogger(AppLogFragment::class.java)
 
-        const val MAX_CHUNK_SIZE = 10000
+        const val MAX_CHUNK_SIZE = 20000
         const val LOG_FREQUENCY = 50L
         const val LOG_DELAY = 100L
-        const val TRIM_ON_LINE_COUNT = 5000
+        const val TRIM_ON_LINE_COUNT = 8000
         const val MAX_LINE_COUNT = TRIM_ON_LINE_COUNT - 300
 
         private const val LOGWIRE_HEADER = """
@@ -154,6 +154,9 @@ class AppLogFragment :
 
             activity?.runOnUiThread {
                 allLogs.add(log)
+                if (allLogs.size > TRIM_ON_LINE_COUNT) {
+                    allLogs.subList(0, allLogs.size - MAX_LINE_COUNT).clear()
+                }
                 if (shouldDisplayLog(log)) {
                     appendLogToEditor(log)
                 }

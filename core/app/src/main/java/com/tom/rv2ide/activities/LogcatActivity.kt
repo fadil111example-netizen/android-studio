@@ -43,7 +43,7 @@ class LogcatActivity : AppCompatActivity() {
   private val all = ArrayList<String>()
   private val pending = ArrayList<String>()
   private var shown = ArrayList<String>()
-  private val maxLines = 6000
+  private val maxLines = 12000
 
   @Volatile private var running = false
   private var closer: (() -> Unit)? = null

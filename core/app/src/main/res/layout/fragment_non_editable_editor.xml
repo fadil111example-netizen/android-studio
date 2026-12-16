@@ -17,9 +17,84 @@
   ~   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
   -->
 
-<com.tom.rv2ide.editor.ui.IDEEditor
+<LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/editor"
-  android:background="@android:color/transparent"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
-  android:layout_height="match_parent" />
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:id="@+id/buildActionsRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceVariant"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ImageView
+      android:id="@+id/buildSummaryIcon"
+      android:layout_width="18dp"
+      android:layout_height="18dp"
+      android:layout_marginEnd="8dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/ic_ai_check"
+      app:tint="@color/ai_ok" />
+
+    <TextView
+      android:id="@+id/buildSummary"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="middle"
+      android:maxLines="1"
+      android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+      android:textColor="?attr/colorOnSurface"
+      tools:text="Build sukses · app-release.apk siap dipasang" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/btnShareApk"
+      style="@style/Widget.Material3.Button.TextButton"
+      android:layout_width="wrap_content"
+      android:layout_height="36dp"
+      android:insetTop="0dp"
+      android:insetBottom="0dp"
+      android:minHeight="36dp"
+      android:paddingStart="8dp"
+      android:paddingEnd="8dp"
+      android:text="@string/build_action_share"
+      android:textSize="12sp" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/btnInstallApk"
+      style="@style/Widget.Material3.Button.TonalButton"
+      android:layout_width="wrap_content"
+      android:layout_height="36dp"
+      android:insetTop="0dp"
+      android:insetBottom="0dp"
+      android:minHeight="36dp"
+      android:paddingStart="12dp"
+      android:paddingEnd="12dp"
+      android:text="@string/build_action_install"
+      android:textSize="12sp"
+      app:icon="@drawable/ic_apk_install"
+      app:iconSize="16dp"
+      app:iconPadding="4dp" />
+
+  </LinearLayout>
+
+  <com.tom.rv2ide.editor.ui.IDEEditor
+    android:id="@+id/editor"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:background="@android:color/transparent" />
+
+</LinearLayout>

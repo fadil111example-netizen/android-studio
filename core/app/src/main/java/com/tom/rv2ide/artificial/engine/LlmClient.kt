@@ -53,7 +53,7 @@ data class LlmConfig(
     val style: String = "openai",
     val temperature: Double = 0.2,
     val reasoningEffort: String = "medium",
-    val maxTokens: Int = 8192,
+    val maxTokens: Int = 16384,
 )
 
 /**
@@ -445,7 +445,7 @@ object LlmClient {
           put("model", cfg.model)
           put("system", system)
           put("messages", msgs)
-          put("max_tokens", if (cfg.maxTokens > 0) cfg.maxTokens else 8192)
+          put("max_tokens", if (cfg.maxTokens > 0) cfg.maxTokens else 16384)
           put("stream", true)
           put("temperature", cfg.temperature)
           if (tools != null && tools.length() > 0) {

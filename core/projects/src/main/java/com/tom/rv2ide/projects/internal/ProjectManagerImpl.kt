@@ -199,13 +199,15 @@ class ProjectManagerImpl : IProjectManager, EventReceiver {
     }
   }
 
-  fun notifyProjectUpdate() {
+  fun notifyProjectUpdate(reindexSources: Boolean = true) {
 
     executeAsync {
-      getWorkspace()?.apply {
-        getSubProjects().forEach { subproject ->
-          if (subproject is ModuleProject) {
-            subproject.indexSources()
+      if (reindexSources) {
+        getWorkspace()?.apply {
+          getSubProjects().forEach { subproject ->
+            if (subproject is ModuleProject) {
+              subproject.indexSources()
+            }
           }
         }
       }

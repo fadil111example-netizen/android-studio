@@ -16,13 +16,23 @@
  */
 package com.tom.rv2ide.fragments.output
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import androidx.core.content.ContextCompat
 import com.blankj.utilcode.util.ThreadUtils
 import com.tom.rv2ide.R
+import com.tom.rv2ide.activities.editor.BaseEditorActivity
 import com.tom.rv2ide.preferences.internal.BuildPreferences
+import com.tom.rv2ide.projects.internal.ProjectManagerImpl
+import com.tom.rv2ide.tasks.executeAsync
+import com.tom.rv2ide.utils.ApkInstaller
+import com.tom.rv2ide.utils.InstallationResultHandler
+import com.tom.rv2ide.utils.IntentUtils
+import com.tom.rv2ide.utils.flashError
+import java.io.File
 
 class BuildOutputFragment : NonEditableEditorFragment() {
   private val unsavedLines: MutableList<String?> = ArrayList()
@@ -30,10 +40,11 @@ class BuildOutputFragment : NonEditableEditorFragment() {
   private val flushHandler = Handler(Looper.getMainLooper())
   private var flushPending = false
   private var currentLineCount = 0
+  private var lastApk: File? = null
 
   companion object {
-    private const val MAX_LINES = 10000
-    private const val TRIM_TO_LINES = 8000
+    private const val MAX_LINES = 20000
+    private const val TRIM_TO_LINES = 16000
     private const val FLUSH_DELAY_MS = 150L
     private const val BATCH_SIZE = 100
   }
@@ -46,12 +57,127 @@ class BuildOutputFragment : NonEditableEditorFragment() {
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
     emptyStateViewModel.emptyMessage.value = getString(R.string.msg_emptyview_buildoutput)
+    _binding?.let { b ->
+      b.btnInstallApk.setOnClickListener { installLastApk() }
+      b.btnShareApk.setOnClickListener { shareLastApk() }
+    }
     if (unsavedLines.isNotEmpty()) {
       for (line in unsavedLines) {
         editor?.append("${line!!.trim()}\n")
       }
       unsavedLines.clear()
     }
+  }
+
+  override fun clearOutput() {
+    super.clearOutput()
+    currentLineCount = 0
+    lastApk = null
+    com.tom.rv2ide.tasks.runOnUiThread { hideResultBanner() }
+  }
+
+  /** Dipanggil setelah build selesai: tampilkan ringkasan + aksi APK di atas output build. */
+  fun onBuildResult(success: Boolean) {
+    if (!success) {
+      lastApk = null
+      _binding?.let { b ->
+        b.buildActionsRow.visibility = View.VISIBLE
+        b.buildSummary.text = getString(R.string.build_result_failed)
+        b.buildSummaryIcon.setImageResource(R.drawable.ic_error)
+        b.buildSummaryIcon.imageTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(b.root.context, R.color.ai_danger))
+        b.btnInstallApk.visibility = View.GONE
+        b.btnShareApk.visibility = View.GONE
+      }
+      return
+    }
+
+    val projectDir = runCatching { ProjectManagerImpl.getInstance().projectDir }.getOrNull()
+    if (projectDir == null) {
+      hideResultBanner()
+      return
+    }
+
+    executeAsync({ findNewestApk(projectDir) }) { apk ->
+      _binding?.let { b ->
+        if (apk == null || !apk.exists()) {
+          hideResultBanner()
+          return@let
+        }
+        lastApk = apk
+        b.buildActionsRow.visibility = View.VISIBLE
+        b.buildSummary.text = getString(R.string.build_result_ready, apk.name)
+        b.buildSummaryIcon.setImageResource(R.drawable.ic_ai_check)
+        b.buildSummaryIcon.imageTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(b.root.context, R.color.ai_ok))
+        b.btnInstallApk.visibility = View.VISIBLE
+        b.btnShareApk.visibility = View.VISIBLE
+      }
+    }
+  }
+
+  private fun hideResultBanner() {
+    _binding?.buildActionsRow?.visibility = View.GONE
+  }
+
+  private fun installLastApk() {
+    val apk = lastApk ?: return
+    if (!apk.exists()) {
+      lastApk = null
+      hideResultBanner()
+      return
+    }
+    val act = activity as? BaseEditorActivity ?: return
+    try {
+      ApkInstaller.installApk(
+          act,
+          InstallationResultHandler.createEditorActivitySender(act),
+          apk,
+          act.installationSessionCallback(),
+      )
+    } catch (e: Exception) {
+      act.flashError("Gagal memasang APK: ${e.message}")
+    }
+  }
+
+  private fun shareLastApk() {
+    val apk = lastApk ?: return
+    if (!apk.exists()) {
+      lastApk = null
+      hideResultBanner()
+      return
+    }
+    val ctx = context ?: return
+    try {
+      IntentUtils.shareFile(ctx, apk, "application/vnd.android.package-archive")
+    } catch (e: Exception) {
+      (activity as? BaseEditorActivity)?.flashError("Gagal membagikan APK: ${e.message}")
+    }
+  }
+
+  /**
+   * Cari APK terbaru di folder outputs/apk milik modul root maupun subproyek satu level
+   * (tanpa menjelajah seluruh proyek agar tetap cepat).
+   */
+  private fun findNewestApk(projectDir: File): File? {
+    val apkDirs = ArrayList<File>(4)
+    File(projectDir, "build/outputs/apk").takeIf { it.isDirectory }?.let { apkDirs.add(it) }
+    projectDir.listFiles()?.forEach { child ->
+      if (child.isDirectory && !child.name.startsWith(".") && child.name != "build") {
+        File(child, "build/outputs/apk").takeIf { it.isDirectory }?.let { apkDirs.add(it) }
+      }
+    }
+    var newest: File? = null
+    for (dir in apkDirs) {
+      dir.walkTopDown().forEach { f ->
+        if (f.isFile && f.extension.equals("apk", ignoreCase = true)) {
+          if (newest == null || f.lastModified() > newest!!.lastModified()) {
+            newest = f
+          }
+        }
+      }
+    }
+    return newest
   }
 
   override fun onDestroyView() {

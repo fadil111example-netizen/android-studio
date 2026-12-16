@@ -7,8 +7,8 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
   android:shape="oval">
   <gradient
-    android:centerColor="#5914B86B"
+    android:centerColor="#5514B86B"
     android:endColor="#0014B86B"
-    android:gradientRadius="70dp"
+    android:gradientRadius="76dp"
     android:type="radial" />
 </shape>
