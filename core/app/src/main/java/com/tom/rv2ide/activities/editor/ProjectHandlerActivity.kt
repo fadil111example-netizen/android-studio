@@ -109,13 +109,6 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
     const val STATE_KEY_FROM_SAVED_INSTANACE = "ide.editor.isFromSavedInstance"
     const val STATE_KEY_SHOULD_INITIALIZE = "ide.editor.isInitializing"
     private const val BOTTOM_SHEET_HIDE_REASON_FIND_DIALOG = "find_in_project_dialog"
-
-    /** Lama cache hasil inisialisasi proyek dipakai ulang saat proyek dibuka kembali. */
-    private const val INIT_CACHE_TTL_MS = 5 * 60 * 1000L
-
-    /** Cache hasil inisialisasi terakhir per path proyek (hanya di memori proses). */
-    private val initCache =
-        java.util.concurrent.ConcurrentHashMap<String, Pair<InitializeResult, Long>>()
   }
 
   abstract fun doCloseAll(runAfter: () -> Unit)
@@ -367,20 +360,6 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
    * @param buildVariants A map of project paths to the selected build variants.
    */
   fun initializeProject(buildVariants: Map<String, String>) {
-    initializeProject(buildVariants, cachedResult = null)
-  }
-
-  /**
-   * Initialize (sync) the project.
-   *
-   * @param buildVariants A map of project paths to the selected build variants.
-   * @param cachedResult A recent successful [InitializeResult] that may be reused instead of asking
-   *   the tooling server to sync again. Only the automatic open-project path passes this.
-   */
-  private fun initializeProject(
-      buildVariants: Map<String, String>,
-      cachedResult: InitializeResult?,
-  ) {
     val manager = ProjectManagerImpl.getInstance()
     val projectDir = manager.projectDir
     if (!projectDir.exists()) {
@@ -419,23 +398,10 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
       return
     }
 
-    if (cachedResult == null) {
-      // Sinkronisasi manual / perubahan varian: buang cache agar proyek tidak memakai hasil lama.
-      invalidateInitCache(projectDir)
-    }
-
     this.initializingFuture =
         if (shouldInitialize || (!isFromSavedInstance && !initialized)) {
-          // Fast-path (hanya saat proyek dibuka otomatis): bila proyek yang sama baru saja
-          // diinisialisasi, pakai hasil cache dulu supaya layar langsung siap tanpa menunggu
-          // Tooling API/Gradle mengulang sync.
-          if (cachedResult != null && cachedResult.isSuccessful) {
-            log.debug("Using recent cached initialize result for ${projectDir.absolutePath}")
-            CompletableFuture.completedFuture(cachedResult)
-          } else {
-            log.debug("Sending init request to tooling server..")
-            buildService.initializeProject(createProjectInitParams(projectDir, buildVariants))
-          }
+          log.debug("Sending init request to tooling server..")
+          buildService.initializeProject(createProjectInitParams(projectDir, buildVariants))
         } else {
           log.debug("Using cached initialize result as the project is already initialized")
           CompletableFuture.supplyAsync {
@@ -456,11 +422,6 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
         return@whenCompleteAsync
       }
 
-      // Simpan hasil inisialisasi yang berhasil agar pembukaan proyek berikutnya bisa fast-path.
-      // Hasil dari cache tidak disegarkan agar TTL tetap dihitung dari sync asli.
-      if (cachedResult == null) {
-        putInitCache(projectDir, result)
-      }
       onProjectInitialized(result)
     }
   }
@@ -545,19 +506,9 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
           }
         }
 
-        initializeProjectOnOpen()
+        initializeProject()
       }
     } else {
-      initializeProjectOnOpen()
-    }
-  }
-
-  /**
-   * Jalur buka proyek otomatis: pakai cache hasil inisialisasi terakhir bila masih segar, kalau
-   * tidak ada cache baru minta tooling server melakukan sync.
-   */
-  private fun initializeProjectOnOpen() {
-    if (!tryUseCachedInitFastPath()) {
       initializeProject()
     }
   }
@@ -576,11 +527,29 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
         val workspace = manager.getWorkspace()
 
         if (workspace == null) {
+          val err = ProjectManagerImpl.lastBuildError
+          val rootCause =
+              err?.let { e ->
+                var c: Throwable = e
+                while (c.cause != null && c.cause !== c) {
+                  c = c.cause!!
+                }
+                c
+              }
+          val errorMessage =
+              if (err == null) {
+                "Workspace initialization failed. The project structure could not be analyzed."
+              } else {
+                buildString {
+                  append("Workspace initialization failed: ")
+                  append(err.message ?: err.javaClass.name)
+                  if (rootCause != null && rootCause !== err && rootCause.message != null) {
+                    append(" (root cause: ${rootCause.javaClass.simpleName}: ${rootCause.message})")
+                  }
+                }
+              }
           com.tom.rv2ide.tasks.runOnUiThread {
-            showProjectSetupFailedDialog(
-                "Workspace initialization failed. The project structure could not be analyzed.",
-                null,
-            )
+            showProjectSetupFailedDialog(errorMessage, err as? Exception)
             postProjectInit(false, null)
           }
           return@launch
@@ -608,46 +577,6 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
         }
       }
     }
-  }
-
-  /**
-   * Cache hasil inisialisasi per folder proyek untuk sesi proses ini.
-   * Jika proyek sama dibuka lagi (mis. dari Beranda) dalam jangka pendek, inisialisasi Gradle
-   * yang mahal tidak perlu diulang; cukup pakai hasil cache sehingga proyek siap jauh lebih cepat.
-   */
-  /**
-   * Coba pakai cache hasil inisialisasi proyek saat ini. Hanya dipanggil dari jalur buka proyek
-   * otomatis. Mengembalikan true jika fast-path dipakai.
-   */
-  private fun tryUseCachedInitFastPath(): Boolean {
-    if (editorViewModel.isInitializing || editorViewModel.isBuildInProgress) {
-      return false
-    }
-    val projectDir = runCatching { ProjectManagerImpl.getInstance().projectDir }.getOrNull()
-        ?: return false
-    val cached = cachedInitFor(projectDir) ?: return false
-    if (!cached.isSuccessful) {
-      return false
-    }
-    log.debug("Fast-path initializeProject: memakai hasil cache untuk ${projectDir.absolutePath}")
-    initializeProject(emptyMap(), cachedResult = cached)
-    return true
-  }
-
-  private fun invalidateInitCache(projectDir: java.io.File) {
-    initCache.remove(projectDir.absolutePath)
-  }
-
-  private fun cachedInitFor(projectDir: java.io.File): InitializeResult? {
-    val key = projectDir.absolutePath
-    val now = System.currentTimeMillis()
-    val hit = initCache[key] ?: return null
-    if (now - hit.second > INIT_CACHE_TTL_MS) return null
-    return hit.first
-  }
-
-  private fun putInitCache(projectDir: java.io.File, result: InitializeResult) {
-    initCache[projectDir.absolutePath] = result to System.currentTimeMillis()
   }
 
   private fun showProjectSetupFailedDialog(errorMessage: String, exception: Exception?) {

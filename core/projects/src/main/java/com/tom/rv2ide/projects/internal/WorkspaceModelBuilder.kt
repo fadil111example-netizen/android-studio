@@ -46,6 +46,7 @@ internal object WorkspaceModelBuilder {
     projectDir: File,
     project: IProject
   ): WorkspaceImpl? {
+    ProjectManagerImpl.lastBuildError = null
     try {
       val allProjects = project.getProjects().get()
       val selectionResult = project.selectProject(StringParameter("")).get()
@@ -69,6 +70,7 @@ internal object WorkspaceModelBuilder {
       )
     } catch (error: Throwable) {
       log.error("Unable to transform project", error)
+      ProjectManagerImpl.lastBuildError = error
       return null
     }
   }

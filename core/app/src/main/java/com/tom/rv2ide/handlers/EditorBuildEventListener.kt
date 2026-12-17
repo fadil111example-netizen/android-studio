@@ -108,7 +108,6 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     GeneralPreferences.isFirstBuild = false
     activity.editorViewModel.isBuildInProgress = false
 
-    activity.content.bottomSheet.showBuildResult(true)
     activity.flashSuccess(R.string.build_status_sucess)
   }
 
@@ -128,7 +127,6 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     GeneralPreferences.isFirstBuild = false
     activity.editorViewModel.isBuildInProgress = false
 
-    activity.content.bottomSheet.showBuildResult(false)
     activity.flashError(R.string.build_status_failed)
   }
 

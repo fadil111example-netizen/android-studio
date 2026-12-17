@@ -309,10 +309,6 @@ constructor(
     pagerAdapter.buildOutputFragment?.clearOutput()
   }
 
-  fun showBuildResult(success: Boolean) {
-    runOnUiThread { pagerAdapter.buildOutputFragment?.onBuildResult(success) }
-  }
-
   fun handleDiagnosticsResultVisibility(errorVisible: Boolean) {
     runOnUiThread { pagerAdapter.diagnosticsFragment?.isEmpty = errorVisible }
   }

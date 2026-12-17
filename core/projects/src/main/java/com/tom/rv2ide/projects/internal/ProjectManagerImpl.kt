@@ -142,6 +142,7 @@ class ProjectManagerImpl : IProjectManager, EventReceiver {
     this._projectDir = null
     this.cachedInitResult = null
     this.projectInitialized = false
+    lastBuildError = null
   }
 
   @JvmOverloads
@@ -364,6 +365,12 @@ class ProjectManagerImpl : IProjectManager, EventReceiver {
 
   companion object {
     private val log = LoggerFactory.getLogger(ProjectManagerImpl::class.java)
+
+    /**
+     * Menyimpan error terakhir yang terjadi saat [WorkspaceModelBuilder.build] gagal menganalisis
+     * struktur proyek. Dipakai untuk menampilkan penyebab asli kepada pengguna.
+     */
+    @Volatile @JvmStatic var lastBuildError: Throwable? = null
 
     @JvmStatic
     fun getInstance(): ProjectManagerImpl = IProjectManager.getInstance() as ProjectManagerImpl

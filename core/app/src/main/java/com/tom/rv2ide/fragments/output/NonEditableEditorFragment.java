@@ -41,7 +41,7 @@ public abstract class NonEditableEditorFragment extends
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
     getEmptyStateViewModel().getEmptyMessage().setValue(createEmptyStateMessage());
-    final var editor = getBinding().editor;
+    final var editor = getBinding().getRoot();
     editor.setEditable(false);
     editor.setDividerWidth(0);
     editor.setEditorLanguage(new EmptyLanguage());
@@ -49,7 +49,7 @@ public abstract class NonEditableEditorFragment extends
     editor.setUndoEnabled(false);
     editor.setTypefaceLineNumber(TypefaceUtilsKt.jetbrainsMono());
     editor.setTypefaceText(TypefaceUtilsKt.jetbrainsMono());
-    editor.setTextSize(11);
+    editor.setTextSize(8);
     editor.setColorScheme(SchemeAndroidIDE.newInstance(requireContext()));
   }
 

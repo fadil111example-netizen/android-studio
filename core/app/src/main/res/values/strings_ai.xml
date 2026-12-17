@@ -202,10 +202,6 @@
   <string name="ai_attach_added">Lampiran ditambahkan</string>
 
   <!-- Status & kualitas balasan agen -->
-  <string name="build_result_ready">Build sukses · %1$s siap dipasang</string>
-  <string name="build_result_failed">Build gagal — periksa log di atas</string>
-  <string name="build_action_install">Pasang</string>
-  <string name="build_action_share">Bagikan</string>
   <string name="ai_status_thinking">Agen sedang berpikir…</string>
   <string name="ai_status_working">Agen sedang bekerja…</string>
   <string name="ai_status_streaming">Menyusun jawaban…</string>
