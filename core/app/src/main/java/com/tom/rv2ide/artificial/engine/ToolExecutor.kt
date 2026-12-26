@@ -394,6 +394,8 @@ class ToolExecutor(
     pb.redirectErrorStream(true)
     try {
       val env = pb.environment()
+      // JAVA_HOME, LD_LIBRARY_PATH, GRADLE_USER_HOME, TMPDIR, dll. agar java/gradle/node/python jalan.
+      Environment.putEnvironment(env, false)
       env["HOME"] = Environment.HOME.absolutePath
       env["PREFIX"] = Environment.PREFIX.absolutePath
       env["PATH"] =
@@ -413,20 +415,49 @@ class ToolExecutor(
       // sebagian Environment mungkin belum siap; abaikan
     }
 
-    val process = pb.start()
+    val process =
+        try {
+          pb.start()
+        } catch (e: Throwable) {
+          return@withContext "ERROR: gagal menjalankan shell: ${e.message}"
+        }
+    // Baca output SECARA PARALEL. Dulu waitFor() dipanggil dulu, sehingga perintah dengan output
+    // > 64 KB (mis. gradle/npm install) macet karena pipe penuh lalu kena timeout.
+    val buffer = StringBuilder()
+    val reader =
+        Thread {
+              try {
+                process.inputStream.bufferedReader().use { r ->
+                  val chunk = CharArray(4096)
+                  while (true) {
+                    val n = r.read(chunk)
+                    if (n < 0) break
+                    synchronized(buffer) {
+                      // Sisakan ekor output terbaru saat terlalu besar.
+                      if (buffer.length > 2_000_000) buffer.delete(0, 1_000_000)
+                      buffer.append(chunk, 0, n)
+                    }
+                  }
+                }
+              } catch (e: Throwable) {}
+            }
+            .apply {
+              isDaemon = true
+              start()
+            }
     val finished = process.waitFor(timeout.toLong(), TimeUnit.SECONDS)
     if (!finished) {
       try {
         process.destroyForcibly()
       } catch (e: Throwable) {}
-      return@withContext "ERROR: perintah melebihi batas $timeout detik dan dihentikan."
+      reader.join(500)
+      val partial = synchronized(buffer) { buffer.toString() }
+      return@withContext clamp(
+          "ERROR: perintah melebihi batas $timeout detik dan dihentikan.\n$partial".trimEnd()
+      )
     }
-    val output =
-        try {
-          process.inputStream.bufferedReader().readText()
-        } catch (e: Throwable) {
-          ""
-        }
+    reader.join(2000)
+    val output = synchronized(buffer) { buffer.toString() }
     val code = process.exitValue()
     clamp("exit=$code\n$output".trimEnd())
   }

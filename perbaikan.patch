@@ -1,0 +1,465 @@
+diff --git a/CATATAN-PERBAIKAN.md b/CATATAN-PERBAIKAN.md
+new file mode 100644
+index 0000000..77f6d5e
+--- /dev/null
++++ b/CATATAN-PERBAIKAN.md
+@@ -0,0 +1,16 @@
++# Catatan Perbaikan
++
++Perbaikan ini fokus pada bug nyata yang ditemukan lewat pembacaan kode. Belum dikompilasi
++(lingkungan perbaikan tidak punya Android SDK/Gradle), jadi jalankan build lewat GitHub Actions
++atau `./gradlew :core:app:assembleDebug` dulu.
++
++1. Folder /sdcard/StudioProjek hilang: `Environment.ensureProjectsDir()` dipanggil ulang di setiap
++   Activity.onResume, setelah izin diberikan, dan saat setup tools.
++2. `android.jar` dibuat sebagai FOLDER (bukan file) sehingga tidak pernah diekstrak: diperbaiki.
++3. `ToolsManager.init`: tiap langkah setup dijaga sendiri (satu gagal tidak menghentikan yang lain).
++4. AI: `readUtf8LineStrict` -> `readUtf8Line` (EOFException di akhir stream), "null" pada
++   reasoning/tool call, tool call ber-index sama (Gemini/OpenRouter) tidak lagi digabung.
++5. AI Agent shell: deadlock output >64 KB, env JAVA_HOME/LD_LIBRARY_PATH ikut diset.
++6. Web Studio: MIME .mjs/.wasm, ServerSocket reuseAddress sebelum bind, path traversal
++   sibling-folder, pb.start() tanpa try/catch.
++7. MainActivity: pernyataan `app` nyasar dihapus.
+diff --git a/core/app/src/main/java/com/tom/rv2ide/activities/MainActivity.kt b/core/app/src/main/java/com/tom/rv2ide/activities/MainActivity.kt
+index 7cea9c7..5f939ae 100644
+--- a/core/app/src/main/java/com/tom/rv2ide/activities/MainActivity.kt
++++ b/core/app/src/main/java/com/tom/rv2ide/activities/MainActivity.kt
+@@ -203,7 +203,6 @@ class MainActivity : EdgeToEdgeIDEActivity() {
+     }
+ 
+     if (TextUtils.isEmpty(openedProject)) {
+-      app
+       flashInfo(string.msg_opened_project_does_not_exist)
+       return
+     }
+diff --git a/core/app/src/main/java/com/tom/rv2ide/artificial/engine/LlmClient.kt b/core/app/src/main/java/com/tom/rv2ide/artificial/engine/LlmClient.kt
+index 94a95a8..c2eec1d 100644
+--- a/core/app/src/main/java/com/tom/rv2ide/artificial/engine/LlmClient.kt
++++ b/core/app/src/main/java/com/tom/rv2ide/artificial/engine/LlmClient.kt
+@@ -145,6 +145,12 @@ object LlmClient {
+     return arr
+   }
+ 
++  /** optString yang benar: JSON null / key hilang -> "" (bukan string "null"). */
++  private fun jstr(o: JSONObject?, key: String): String {
++    if (o == null || o.isNull(key)) return ""
++    return o.optString(key, "")
++  }
++
+   private fun friendlyMessage(code: Int, body: String): Pair<String, LlmException.Kind> {
+     val detail =
+         try {
+@@ -239,7 +245,8 @@ object LlmClient {
+         // Deteksi respons non-SSE (penyedia yang mengabaikan stream=true).
+         var sawSse = false
+         while (!source.exhausted()) {
+-          val line = source.readUtf8LineStrict().trim()
++          // readUtf8Line (bukan ...Strict): aliran SSE yang berakhir tanpa newline tidak boleh melempar EOFException.
++          val line = (source.readUtf8Line() ?: break).trim()
+           if (line.isEmpty()) continue
+           if (!line.startsWith("data:")) {
+             // Kemungkinan JSON utuh (non-stream).
+@@ -269,7 +276,9 @@ object LlmClient {
+               text.append(c)
+               onText(c)
+             }
+-            val r = delta.optString("reasoning_content")
++            // Beberapa penyedia mengirim "reasoning_content": null -> org.json mengubahnya jadi "null".
++            val r =
++                jstr(delta, "reasoning_content").ifEmpty { jstr(delta, "reasoning") }
+             if (r.isNotEmpty()) {
+               reasoning.append(r)
+               onReasoning(r)
+@@ -278,11 +287,19 @@ object LlmClient {
+             if (tcs != null) {
+               for (i in 0 until tcs.length()) {
+                 val tc = tcs.optJSONObject(i) ?: continue
+-                val idx = tc.optInt("index", i)
++                var idx = tc.optInt("index", i)
+                 val fn = tc.optJSONObject("function")
+-                val id = tc.optString("id").ifBlank { "call_$idx" }
+-                val name = fn?.optString("name").orEmpty()
+-                val argsFrag = fn?.optString("arguments").orEmpty()
++                val rawId = jstr(tc, "id")
++                val id = rawId.ifBlank { "call_$idx" }
++                val name = if (fn != null) jstr(fn, "name") else ""
++                val argsFrag = if (fn != null) jstr(fn, "arguments") else ""
++                // Gemini/OpenRouter tertentu memberi index sama (0) untuk beberapa tool call
++                // berbeda; id baru berarti panggilan baru, jangan digabung ke argumen sebelumnya.
++                val existing = calls[idx]
++                if (existing != null && rawId.isNotBlank() && existing.first != rawId &&
++                    existing.first != "call_$idx") {
++                  idx = (calls.keys.maxOrNull() ?: -1) + 1
++                }
+                 val cur = calls[idx]
+                 if (cur == null) {
+                   calls[idx] = Triple(id, name, StringBuilder(argsFrag))
+@@ -330,7 +347,7 @@ object LlmClient {
+                 val o = c.optJSONObject(it)
+                 o?.optString("text") ?: o?.optString("content") ?: ""
+               }
+-          else -> msg?.optString("reasoning_content").orEmpty()
++          else -> ""
+         }
+     if (text.isNotEmpty()) onText(text)
+     val toolCalls = ArrayList<ToolCall>()
+@@ -340,7 +357,7 @@ object LlmClient {
+         val tc = tcs.optJSONObject(i) ?: continue
+         val fn = tc.optJSONObject("function") ?: continue
+         toolCalls.add(
+-            ToolCall(tc.optString("id").ifBlank { "call_$i" }, fn.optString("name"), fn.optString("arguments"))
++            ToolCall(jstr(tc, "id").ifBlank { "call_$i" }, jstr(fn, "name"), jstr(fn, "arguments"))
+         )
+       }
+     }
+@@ -490,7 +507,7 @@ object LlmClient {
+         }
+         val source = resp.body?.source() ?: throw LlmException("Respons kosong dari Anthropic.")
+         while (!source.exhausted()) {
+-          val line = source.readUtf8LineStrict().trim()
++          val line = (source.readUtf8Line() ?: break).trim()
+           if (!line.startsWith("data:")) continue
+           val payload = line.removePrefix("data:").trim()
+           val ev =
+diff --git a/core/app/src/main/java/com/tom/rv2ide/artificial/engine/ToolExecutor.kt b/core/app/src/main/java/com/tom/rv2ide/artificial/engine/ToolExecutor.kt
+index d019600..0aebc59 100644
+--- a/core/app/src/main/java/com/tom/rv2ide/artificial/engine/ToolExecutor.kt
++++ b/core/app/src/main/java/com/tom/rv2ide/artificial/engine/ToolExecutor.kt
+@@ -394,6 +394,8 @@ class ToolExecutor(
+     pb.redirectErrorStream(true)
+     try {
+       val env = pb.environment()
++      // JAVA_HOME, LD_LIBRARY_PATH, GRADLE_USER_HOME, TMPDIR, dll. agar java/gradle/node/python jalan.
++      Environment.putEnvironment(env, false)
+       env["HOME"] = Environment.HOME.absolutePath
+       env["PREFIX"] = Environment.PREFIX.absolutePath
+       env["PATH"] =
+@@ -413,20 +415,49 @@ class ToolExecutor(
+       // sebagian Environment mungkin belum siap; abaikan
+     }
+ 
+-    val process = pb.start()
++    val process =
++        try {
++          pb.start()
++        } catch (e: Throwable) {
++          return@withContext "ERROR: gagal menjalankan shell: ${e.message}"
++        }
++    // Baca output SECARA PARALEL. Dulu waitFor() dipanggil dulu, sehingga perintah dengan output
++    // > 64 KB (mis. gradle/npm install) macet karena pipe penuh lalu kena timeout.
++    val buffer = StringBuilder()
++    val reader =
++        Thread {
++              try {
++                process.inputStream.bufferedReader().use { r ->
++                  val chunk = CharArray(4096)
++                  while (true) {
++                    val n = r.read(chunk)
++                    if (n < 0) break
++                    synchronized(buffer) {
++                      // Sisakan ekor output terbaru saat terlalu besar.
++                      if (buffer.length > 2_000_000) buffer.delete(0, 1_000_000)
++                      buffer.append(chunk, 0, n)
++                    }
++                  }
++                }
++              } catch (e: Throwable) {}
++            }
++            .apply {
++              isDaemon = true
++              start()
++            }
+     val finished = process.waitFor(timeout.toLong(), TimeUnit.SECONDS)
+     if (!finished) {
+       try {
+         process.destroyForcibly()
+       } catch (e: Throwable) {}
+-      return@withContext "ERROR: perintah melebihi batas $timeout detik dan dihentikan."
++      reader.join(500)
++      val partial = synchronized(buffer) { buffer.toString() }
++      return@withContext clamp(
++          "ERROR: perintah melebihi batas $timeout detik dan dihentikan.\n$partial".trimEnd()
++      )
+     }
+-    val output =
+-        try {
+-          process.inputStream.bufferedReader().readText()
+-        } catch (e: Throwable) {
+-          ""
+-        }
++    reader.join(2000)
++    val output = synchronized(buffer) { buffer.toString() }
+     val code = process.exitValue()
+     clamp("exit=$code\n$output".trimEnd())
+   }
+diff --git a/core/app/src/main/java/com/tom/rv2ide/fragments/onboarding/PermissionsFragment.kt b/core/app/src/main/java/com/tom/rv2ide/fragments/onboarding/PermissionsFragment.kt
+index d7617d7..905a84e 100644
+--- a/core/app/src/main/java/com/tom/rv2ide/fragments/onboarding/PermissionsFragment.kt
++++ b/core/app/src/main/java/com/tom/rv2ide/fragments/onboarding/PermissionsFragment.kt
+@@ -139,7 +139,16 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
+     }
+   }
+ 
++  override fun onResume() {
++    super.onResume()
++    // Pengguna baru kembali dari layar pengaturan izin: segarkan status dan buat folder proyek.
++    if (isAdded) onPermissionsUpdated()
++  }
++
+   private fun onPermissionsUpdated() {
++    if (isStoragePermissionGranted(requireContext())) {
++      com.tom.rv2ide.utils.Environment.ensureProjectsDir()
++    }
+     permissions.forEach { it.isGranted = isPermissionGranted(requireContext(), it.permission) }
+     recyclerView?.adapter = createAdapter()
+   }
+diff --git a/core/app/src/main/java/com/tom/rv2ide/web/WebRuntime.kt b/core/app/src/main/java/com/tom/rv2ide/web/WebRuntime.kt
+index af80039..047524b 100644
+--- a/core/app/src/main/java/com/tom/rv2ide/web/WebRuntime.kt
++++ b/core/app/src/main/java/com/tom/rv2ide/web/WebRuntime.kt
+@@ -261,7 +261,13 @@ object WebRuntime {
+     pb.environment()["PORT"] = p.toString()
+     pb.directory(dir)
+     pb.redirectErrorStream(true)
+-    val proc = pb.start()
++    val proc =
++        try {
++          pb.start()
++        } catch (e: Throwable) {
++          log("ERROR: gagal menjalankan perintah: ${e.javaClass.simpleName}: ${e.message}")
++          return
++        }
+     process = proc
+     port = p
+     publicAccess = pub
+@@ -440,6 +446,13 @@ class StaticServer(private val root: File, private val port: Int, private val pu
+           "js" to "text/javascript; charset=utf-8", "json" to "application/json", "png" to "image/png", "jpg" to "image/jpeg",
+           "jpeg" to "image/jpeg", "gif" to "image/gif", "svg" to "image/svg+xml", "ico" to "image/x-icon", "txt" to "text/plain; charset=utf-8",
+           "woff" to "font/woff", "woff2" to "font/woff2", "mp4" to "video/mp4", "mp3" to "audio/mpeg", "webp" to "image/webp",
++          // Modul ES (.mjs) WAJIB bertipe JavaScript, dan WebAssembly WAJIB application/wasm.
++          "mjs" to "text/javascript; charset=utf-8", "wasm" to "application/wasm",
++          "map" to "application/json", "webmanifest" to "application/manifest+json",
++          "xml" to "application/xml; charset=utf-8", "csv" to "text/csv; charset=utf-8",
++          "md" to "text/markdown; charset=utf-8", "pdf" to "application/pdf", "ttf" to "font/ttf",
++          "otf" to "font/otf", "avif" to "image/avif", "webm" to "video/webm", "ogg" to "audio/ogg",
++          "wav" to "audio/wav", "ts" to "text/plain; charset=utf-8",
+       )
+ 
+   private val reloadScript =
+@@ -447,7 +460,11 @@ class StaticServer(private val root: File, private val port: Int, private val pu
+ 
+   fun start() {
+     val addr = InetAddress.getByName(if (publicAccess) "0.0.0.0" else "127.0.0.1")
+-    server = ServerSocket(port, 50, addr).apply { reuseAddress = true }
++    // reuseAddress harus diset SEBELUM bind, kalau tidak restart server gagal "Address already in use".
++    server = ServerSocket().apply {
++      reuseAddress = true
++      bind(java.net.InetSocketAddress(addr, port), 50)
++    }
+     running = true
+     Thread {
+           while (running) {
+@@ -495,7 +512,8 @@ class StaticServer(private val root: File, private val port: Int, private val pu
+           return
+         }
+         var file = File(root, path).canonicalFile
+-        if (!file.path.startsWith(root.canonicalPath)) {
++        val rootPath = root.canonicalPath
++        if (file.path != rootPath && !file.path.startsWith(rootPath + File.separator)) {
+           send(403, "Forbidden", "text/plain", "403".toByteArray())
+           return
+         }
+diff --git a/core/common/src/main/java/com/tom/rv2ide/app/BaseApplication.java b/core/common/src/main/java/com/tom/rv2ide/app/BaseApplication.java
+index c5c7e45..2230fc2 100644
+--- a/core/common/src/main/java/com/tom/rv2ide/app/BaseApplication.java
++++ b/core/common/src/main/java/com/tom/rv2ide/app/BaseApplication.java
+@@ -65,6 +65,34 @@ public class BaseApplication extends Application {
+     mPrefsManager = new PreferenceManager(this);
+     JavaCharacter.initMap();
+ 
++    // Pastikan /sdcard/StudioProjek selalu ada. Pada peluncuran pertama izin penyimpanan belum
++    // diberikan, sehingga folder harus dibuat ulang setiap kali ada layar yang tampil.
++    registerActivityLifecycleCallbacks(
++        new ActivityLifecycleCallbacks() {
++          @Override
++          public void onActivityResumed(android.app.Activity activity) {
++            Environment.ensureProjectsDir();
++          }
++
++          @Override
++          public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
++
++          @Override
++          public void onActivityStarted(android.app.Activity a) {}
++
++          @Override
++          public void onActivityPaused(android.app.Activity a) {}
++
++          @Override
++          public void onActivityStopped(android.app.Activity a) {}
++
++          @Override
++          public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
++
++          @Override
++          public void onActivityDestroyed(android.app.Activity a) {}
++        });
++
+     if (!VMUtils.isJvm()) {
+       ToolsManager.init(this, null);
+     }
+diff --git a/core/common/src/main/java/com/tom/rv2ide/managers/ToolsManager.java b/core/common/src/main/java/com/tom/rv2ide/managers/ToolsManager.java
+index 209d882..469654e 100644
+--- a/core/common/src/main/java/com/tom/rv2ide/managers/ToolsManager.java
++++ b/core/common/src/main/java/com/tom/rv2ide/managers/ToolsManager.java
+@@ -60,14 +60,15 @@ public class ToolsManager {
+       // Load installed JDK distributions
+       IJdkDistributionProvider.getInstance().loadDistributions();
+ 
+-      writeNoMediaFile();
+-      extractAapt2();
+-      extractToolingApi();
+-      extractAndroidJar();
+-      extractColorScheme(app);
+-      writeInitScript();
+-
+-      deleteIdeenv();
++      // Setiap langkah dijaga sendiri-sendiri: satu langkah gagal tidak boleh menghentikan
++      // langkah berikutnya (dulu satu exception membuat android.jar/init script tak terpasang).
++      runStep("nomedia", ToolsManager::writeNoMediaFile);
++      runStep("aapt2", ToolsManager::extractAapt2);
++      runStep("tooling-api", ToolsManager::extractToolingApi);
++      runStep("android.jar", ToolsManager::extractAndroidJar);
++      runStep("color-scheme", () -> extractColorScheme(app));
++      runStep("init-script", ToolsManager::writeInitScript);
++      runStep("ideenv", ToolsManager::deleteIdeenv);
+     }).whenComplete((__, error) -> {
+       if (error != null) {
+         LOG.error("Error extracting tools", error);
+@@ -146,7 +147,19 @@ public class ToolsManager {
+     }
+   }
+ 
++  private static void runStep(String name, Runnable step) {
++    try {
++      step.run();
++    } catch (Throwable err) {
++      LOG.error("Langkah setup '{}' gagal", name, err);
++    }
++  }
++
+   private static void writeNoMediaFile() {
++    if (Environment.ensureProjectsDir()) {
++      return;
++    }
++
+     final var noMedia = new File(BaseApplication.getBaseInstance().getProjectsDir(), ".nomedia");
+     if (!noMedia.exists()) {
+       try {
+diff --git a/core/common/src/main/java/com/tom/rv2ide/utils/Environment.java b/core/common/src/main/java/com/tom/rv2ide/utils/Environment.java
+index a71da9a..e4b5bae 100644
+--- a/core/common/src/main/java/com/tom/rv2ide/utils/Environment.java
++++ b/core/common/src/main/java/com/tom/rv2ide/utils/Environment.java
+@@ -27,6 +27,7 @@ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+ import java.io.File;
++import java.io.IOException;
+ import java.util.Map;
+ import java.util.UUID;
+ 
+@@ -48,6 +49,8 @@ public final class Environment {
+     public static File LIB_DIR;
+     public static File AT_ACSHOME_PROJECTS;
+     public static File PROJECTS_DIR;
++    /** Folder proyek bawaan di penyimpanan publik (/sdcard/StudioProjek). */
++    public static File DEFAULT_PROJECTS_DIR;
+     public static File REALM_DB_DIR;
+ 
+     /** Used by Java LSP until the project is initialized. */
+@@ -79,11 +82,18 @@ public final class Environment {
+         TMP_DIR = mkdirIfNotExits(new File(PREFIX, "tmp"));
+         BIN_DIR = mkdirIfNotExits(new File(PREFIX, "bin"));
+         LIB_DIR = mkdirIfNotExits(new File(PREFIX, "lib"));
+-        PROJECTS_DIR = mkdirIfNotExits(new File(FileUtil.getExternalStorageDir(), PROJECTS_FOLDER));
+-        // Satu folder proyek saja: /sdcard/StudioProjek (folder lama AndroidIDEProjects dihapus bila kosong).
+-        new File(FileUtil.getExternalStorageDir(), "AndroidIDEProjects").delete();
++        // Folder proyek publik. Pada peluncuran pertama izin penyimpanan BELUM diberikan, sehingga
++        // mkdir bisa gagal. Karena itu folder dibuat ulang (ensureProjectsDir) setiap kali ada
++        // Activity yang resume dan setelah izin diberikan, bukan hanya sekali di sini.
++        DEFAULT_PROJECTS_DIR = new File(FileUtil.getExternalStorageDir(), PROJECTS_FOLDER);
++        PROJECTS_DIR = DEFAULT_PROJECTS_DIR;
++        ensureProjectsDir();
+         AT_ACSHOME_PROJECTS = PROJECTS_DIR;
+-        ANDROID_JAR = mkdirIfNotExits(new File(ANDROIDIDE_HOME, "android.jar"));
++        // BUG LAMA: android.jar dibuat sebagai FOLDER sehingga file aslinya tidak pernah diekstrak.
++        ANDROID_JAR = new File(ANDROIDIDE_HOME, "android.jar");
++        if (ANDROID_JAR.isDirectory()) {
++            FileUtils.delete(ANDROID_JAR);
++        }
+         TOOLING_API_JAR = new File(mkdirIfNotExits(new File(ANDROIDIDE_HOME, "tooling-api")),
+         "tooling-api-all.jar");
+         AAPT2 = new File(ANDROIDIDE_HOME, "aapt2");
+@@ -119,6 +129,62 @@ public final class Environment {
+         System.setProperty("user.home", HOME.getAbsolutePath());
+     }
+ 
++    /**
++     * Pastikan /sdcard/StudioProjek ada. Aman dipanggil berulang kali (murah bila folder sudah ada).
++     *
++     * @return true bila folder proyek ada dan berupa direktori setelah pemanggilan.
++     */
++    public static synchronized boolean ensureProjectsDir() {
++        try {
++            final File dir = DEFAULT_PROJECTS_DIR;
++            if (dir == null) {
++                return false;
++            }
++
++            if (!dir.isDirectory()) {
++                if (dir.exists()) {
++                    // Ada FILE dengan nama yang sama; pindahkan agar folder bisa dibuat.
++                    final File moved = new File(dir.getParentFile(), PROJECTS_FOLDER + ".file.bak");
++                    if (!dir.renameTo(moved)) {
++                        LOG.error("{} bukan folder dan tidak bisa dipindahkan", dir);
++                        return false;
++                    }
++                }
++                if (!dir.mkdirs() && !dir.isDirectory()) {
++                    LOG.warn("Belum bisa membuat {} (izin penyimpanan belum diberikan?)", dir);
++                    return false;
++                }
++                LOG.info("Folder proyek dibuat: {}", dir);
++            }
++
++            final File noMedia = new File(dir, ".nomedia");
++            if (!noMedia.exists()) {
++                try {
++                    noMedia.createNewFile();
++                } catch (IOException e) {
++                    LOG.warn("Gagal membuat .nomedia", e);
++                }
++            }
++
++            // Folder lama dihapus hanya bila kosong (File.delete tidak menghapus folder berisi).
++            final File legacy = new File(FileUtil.getExternalStorageDir(), "AndroidIDEProjects");
++            if (legacy.isDirectory()) {
++                final String[] children = legacy.list();
++                if (children != null && children.length == 0) {
++                    legacy.delete();
++                }
++            }
++
++            if (PROJECTS_DIR != null && !PROJECTS_DIR.equals(dir) && !PROJECTS_DIR.exists()) {
++                PROJECTS_DIR.mkdirs();
++            }
++            return dir.isDirectory();
++        } catch (Throwable t) {
++            LOG.error("ensureProjectsDir gagal", t);
++            return false;
++        }
++    }
++
+     public static File mkdirIfNotExits(File in) {
+         if (in != null && !in.exists()) {
+             FileUtils.createOrExistsDir(in);

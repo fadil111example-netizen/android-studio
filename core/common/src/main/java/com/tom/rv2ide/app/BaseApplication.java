@@ -65,6 +65,34 @@ public class BaseApplication extends Application {
     mPrefsManager = new PreferenceManager(this);
     JavaCharacter.initMap();
 
+    // Pastikan /sdcard/StudioProjek selalu ada. Pada peluncuran pertama izin penyimpanan belum
+    // diberikan, sehingga folder harus dibuat ulang setiap kali ada layar yang tampil.
+    registerActivityLifecycleCallbacks(
+        new ActivityLifecycleCallbacks() {
+          @Override
+          public void onActivityResumed(android.app.Activity activity) {
+            Environment.ensureProjectsDir();
+          }
+
+          @Override
+          public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
+
+          @Override
+          public void onActivityStarted(android.app.Activity a) {}
+
+          @Override
+          public void onActivityPaused(android.app.Activity a) {}
+
+          @Override
+          public void onActivityStopped(android.app.Activity a) {}
+
+          @Override
+          public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
+
+          @Override
+          public void onActivityDestroyed(android.app.Activity a) {}
+        });
+
     if (!VMUtils.isJvm()) {
       ToolsManager.init(this, null);
     }

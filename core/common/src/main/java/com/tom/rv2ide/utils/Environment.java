@@ -27,6 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
@@ -48,6 +49,8 @@ public final class Environment {
     public static File LIB_DIR;
     public static File AT_ACSHOME_PROJECTS;
     public static File PROJECTS_DIR;
+    /** Folder proyek bawaan di penyimpanan publik (/sdcard/StudioProjek). */
+    public static File DEFAULT_PROJECTS_DIR;
     public static File REALM_DB_DIR;
 
     /** Used by Java LSP until the project is initialized. */
@@ -79,11 +82,18 @@ public final class Environment {
         TMP_DIR = mkdirIfNotExits(new File(PREFIX, "tmp"));
         BIN_DIR = mkdirIfNotExits(new File(PREFIX, "bin"));
         LIB_DIR = mkdirIfNotExits(new File(PREFIX, "lib"));
-        PROJECTS_DIR = mkdirIfNotExits(new File(FileUtil.getExternalStorageDir(), PROJECTS_FOLDER));
-        // Satu folder proyek saja: /sdcard/StudioProjek (folder lama AndroidIDEProjects dihapus bila kosong).
-        new File(FileUtil.getExternalStorageDir(), "AndroidIDEProjects").delete();
+        // Folder proyek publik. Pada peluncuran pertama izin penyimpanan BELUM diberikan, sehingga
+        // mkdir bisa gagal. Karena itu folder dibuat ulang (ensureProjectsDir) setiap kali ada
+        // Activity yang resume dan setelah izin diberikan, bukan hanya sekali di sini.
+        DEFAULT_PROJECTS_DIR = new File(FileUtil.getExternalStorageDir(), PROJECTS_FOLDER);
+        PROJECTS_DIR = DEFAULT_PROJECTS_DIR;
+        ensureProjectsDir();
         AT_ACSHOME_PROJECTS = PROJECTS_DIR;
-        ANDROID_JAR = mkdirIfNotExits(new File(ANDROIDIDE_HOME, "android.jar"));
+        // BUG LAMA: android.jar dibuat sebagai FOLDER sehingga file aslinya tidak pernah diekstrak.
+        ANDROID_JAR = new File(ANDROIDIDE_HOME, "android.jar");
+        if (ANDROID_JAR.isDirectory()) {
+            FileUtils.delete(ANDROID_JAR);
+        }
         TOOLING_API_JAR = new File(mkdirIfNotExits(new File(ANDROIDIDE_HOME, "tooling-api")),
         "tooling-api-all.jar");
         AAPT2 = new File(ANDROIDIDE_HOME, "aapt2");
@@ -117,6 +127,62 @@ public final class Environment {
         setExecutable(BASH_SHELL);
 
         System.setProperty("user.home", HOME.getAbsolutePath());
+    }
+
+    /**
+     * Pastikan /sdcard/StudioProjek ada. Aman dipanggil berulang kali (murah bila folder sudah ada).
+     *
+     * @return true bila folder proyek ada dan berupa direktori setelah pemanggilan.
+     */
+    public static synchronized boolean ensureProjectsDir() {
+        try {
+            final File dir = DEFAULT_PROJECTS_DIR;
+            if (dir == null) {
+                return false;
+            }
+
+            if (!dir.isDirectory()) {
+                if (dir.exists()) {
+                    // Ada FILE dengan nama yang sama; pindahkan agar folder bisa dibuat.
+                    final File moved = new File(dir.getParentFile(), PROJECTS_FOLDER + ".file.bak");
+                    if (!dir.renameTo(moved)) {
+                        LOG.error("{} bukan folder dan tidak bisa dipindahkan", dir);
+                        return false;
+                    }
+                }
+                if (!dir.mkdirs() && !dir.isDirectory()) {
+                    LOG.warn("Belum bisa membuat {} (izin penyimpanan belum diberikan?)", dir);
+                    return false;
+                }
+                LOG.info("Folder proyek dibuat: {}", dir);
+            }
+
+            final File noMedia = new File(dir, ".nomedia");
+            if (!noMedia.exists()) {
+                try {
+                    noMedia.createNewFile();
+                } catch (IOException e) {
+                    LOG.warn("Gagal membuat .nomedia", e);
+                }
+            }
+
+            // Folder lama dihapus hanya bila kosong (File.delete tidak menghapus folder berisi).
+            final File legacy = new File(FileUtil.getExternalStorageDir(), "AndroidIDEProjects");
+            if (legacy.isDirectory()) {
+                final String[] children = legacy.list();
+                if (children != null && children.length == 0) {
+                    legacy.delete();
+                }
+            }
+
+            if (PROJECTS_DIR != null && !PROJECTS_DIR.equals(dir) && !PROJECTS_DIR.exists()) {
+                PROJECTS_DIR.mkdirs();
+            }
+            return dir.isDirectory();
+        } catch (Throwable t) {
+            LOG.error("ensureProjectsDir gagal", t);
+            return false;
+        }
     }
 
     public static File mkdirIfNotExits(File in) {

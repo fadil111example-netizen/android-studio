@@ -145,6 +145,12 @@ object LlmClient {
     return arr
   }
 
+  /** optString yang benar: JSON null / key hilang -> "" (bukan string "null"). */
+  private fun jstr(o: JSONObject?, key: String): String {
+    if (o == null || o.isNull(key)) return ""
+    return o.optString(key, "")
+  }
+
   private fun friendlyMessage(code: Int, body: String): Pair<String, LlmException.Kind> {
     val detail =
         try {
@@ -239,7 +245,8 @@ object LlmClient {
         // Deteksi respons non-SSE (penyedia yang mengabaikan stream=true).
         var sawSse = false
         while (!source.exhausted()) {
-          val line = source.readUtf8LineStrict().trim()
+          // readUtf8Line (bukan ...Strict): aliran SSE yang berakhir tanpa newline tidak boleh melempar EOFException.
+          val line = (source.readUtf8Line() ?: break).trim()
           if (line.isEmpty()) continue
           if (!line.startsWith("data:")) {
             // Kemungkinan JSON utuh (non-stream).
@@ -269,7 +276,9 @@ object LlmClient {
               text.append(c)
               onText(c)
             }
-            val r = delta.optString("reasoning_content")
+            // Beberapa penyedia mengirim "reasoning_content": null -> org.json mengubahnya jadi "null".
+            val r =
+                jstr(delta, "reasoning_content").ifEmpty { jstr(delta, "reasoning") }
             if (r.isNotEmpty()) {
               reasoning.append(r)
               onReasoning(r)
@@ -278,11 +287,19 @@ object LlmClient {
             if (tcs != null) {
               for (i in 0 until tcs.length()) {
                 val tc = tcs.optJSONObject(i) ?: continue
-                val idx = tc.optInt("index", i)
+                var idx = tc.optInt("index", i)
                 val fn = tc.optJSONObject("function")
-                val id = tc.optString("id").ifBlank { "call_$idx" }
-                val name = fn?.optString("name").orEmpty()
-                val argsFrag = fn?.optString("arguments").orEmpty()
+                val rawId = jstr(tc, "id")
+                val id = rawId.ifBlank { "call_$idx" }
+                val name = if (fn != null) jstr(fn, "name") else ""
+                val argsFrag = if (fn != null) jstr(fn, "arguments") else ""
+                // Gemini/OpenRouter tertentu memberi index sama (0) untuk beberapa tool call
+                // berbeda; id baru berarti panggilan baru, jangan digabung ke argumen sebelumnya.
+                val existing = calls[idx]
+                if (existing != null && rawId.isNotBlank() && existing.first != rawId &&
+                    existing.first != "call_$idx") {
+                  idx = (calls.keys.maxOrNull() ?: -1) + 1
+                }
                 val cur = calls[idx]
                 if (cur == null) {
                   calls[idx] = Triple(id, name, StringBuilder(argsFrag))
@@ -330,7 +347,7 @@ object LlmClient {
                 val o = c.optJSONObject(it)
                 o?.optString("text") ?: o?.optString("content") ?: ""
               }
-          else -> msg?.optString("reasoning_content").orEmpty()
+          else -> ""
         }
     if (text.isNotEmpty()) onText(text)
     val toolCalls = ArrayList<ToolCall>()
@@ -340,7 +357,7 @@ object LlmClient {
         val tc = tcs.optJSONObject(i) ?: continue
         val fn = tc.optJSONObject("function") ?: continue
         toolCalls.add(
-            ToolCall(tc.optString("id").ifBlank { "call_$i" }, fn.optString("name"), fn.optString("arguments"))
+            ToolCall(jstr(tc, "id").ifBlank { "call_$i" }, jstr(fn, "name"), jstr(fn, "arguments"))
         )
       }
     }
@@ -490,7 +507,7 @@ object LlmClient {
         }
         val source = resp.body?.source() ?: throw LlmException("Respons kosong dari Anthropic.")
         while (!source.exhausted()) {
-          val line = source.readUtf8LineStrict().trim()
+          val line = (source.readUtf8Line() ?: break).trim()
           if (!line.startsWith("data:")) continue
           val payload = line.removePrefix("data:").trim()
           val ev =

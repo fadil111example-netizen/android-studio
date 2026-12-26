@@ -139,7 +139,16 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
     }
   }
 
+  override fun onResume() {
+    super.onResume()
+    // Pengguna baru kembali dari layar pengaturan izin: segarkan status dan buat folder proyek.
+    if (isAdded) onPermissionsUpdated()
+  }
+
   private fun onPermissionsUpdated() {
+    if (isStoragePermissionGranted(requireContext())) {
+      com.tom.rv2ide.utils.Environment.ensureProjectsDir()
+    }
     permissions.forEach { it.isGranted = isPermissionGranted(requireContext(), it.permission) }
     recyclerView?.adapter = createAdapter()
   }

@@ -60,14 +60,15 @@ public class ToolsManager {
       // Load installed JDK distributions
       IJdkDistributionProvider.getInstance().loadDistributions();
 
-      writeNoMediaFile();
-      extractAapt2();
-      extractToolingApi();
-      extractAndroidJar();
-      extractColorScheme(app);
-      writeInitScript();
-
-      deleteIdeenv();
+      // Setiap langkah dijaga sendiri-sendiri: satu langkah gagal tidak boleh menghentikan
+      // langkah berikutnya (dulu satu exception membuat android.jar/init script tak terpasang).
+      runStep("nomedia", ToolsManager::writeNoMediaFile);
+      runStep("aapt2", ToolsManager::extractAapt2);
+      runStep("tooling-api", ToolsManager::extractToolingApi);
+      runStep("android.jar", ToolsManager::extractAndroidJar);
+      runStep("color-scheme", () -> extractColorScheme(app));
+      runStep("init-script", ToolsManager::writeInitScript);
+      runStep("ideenv", ToolsManager::deleteIdeenv);
     }).whenComplete((__, error) -> {
       if (error != null) {
         LOG.error("Error extracting tools", error);
@@ -146,7 +147,19 @@ public class ToolsManager {
     }
   }
 
+  private static void runStep(String name, Runnable step) {
+    try {
+      step.run();
+    } catch (Throwable err) {
+      LOG.error("Langkah setup '{}' gagal", name, err);
+    }
+  }
+
   private static void writeNoMediaFile() {
+    if (Environment.ensureProjectsDir()) {
+      return;
+    }
+
     final var noMedia = new File(BaseApplication.getBaseInstance().getProjectsDir(), ".nomedia");
     if (!noMedia.exists()) {
       try {

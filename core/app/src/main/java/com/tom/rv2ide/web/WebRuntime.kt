@@ -261,7 +261,13 @@ object WebRuntime {
     pb.environment()["PORT"] = p.toString()
     pb.directory(dir)
     pb.redirectErrorStream(true)
-    val proc = pb.start()
+    val proc =
+        try {
+          pb.start()
+        } catch (e: Throwable) {
+          log("ERROR: gagal menjalankan perintah: ${e.javaClass.simpleName}: ${e.message}")
+          return
+        }
     process = proc
     port = p
     publicAccess = pub
@@ -440,6 +446,13 @@ class StaticServer(private val root: File, private val port: Int, private val pu
           "js" to "text/javascript; charset=utf-8", "json" to "application/json", "png" to "image/png", "jpg" to "image/jpeg",
           "jpeg" to "image/jpeg", "gif" to "image/gif", "svg" to "image/svg+xml", "ico" to "image/x-icon", "txt" to "text/plain; charset=utf-8",
           "woff" to "font/woff", "woff2" to "font/woff2", "mp4" to "video/mp4", "mp3" to "audio/mpeg", "webp" to "image/webp",
+          // Modul ES (.mjs) WAJIB bertipe JavaScript, dan WebAssembly WAJIB application/wasm.
+          "mjs" to "text/javascript; charset=utf-8", "wasm" to "application/wasm",
+          "map" to "application/json", "webmanifest" to "application/manifest+json",
+          "xml" to "application/xml; charset=utf-8", "csv" to "text/csv; charset=utf-8",
+          "md" to "text/markdown; charset=utf-8", "pdf" to "application/pdf", "ttf" to "font/ttf",
+          "otf" to "font/otf", "avif" to "image/avif", "webm" to "video/webm", "ogg" to "audio/ogg",
+          "wav" to "audio/wav", "ts" to "text/plain; charset=utf-8",
       )
 
   private val reloadScript =
@@ -447,7 +460,11 @@ class StaticServer(private val root: File, private val port: Int, private val pu
 
   fun start() {
     val addr = InetAddress.getByName(if (publicAccess) "0.0.0.0" else "127.0.0.1")
-    server = ServerSocket(port, 50, addr).apply { reuseAddress = true }
+    // reuseAddress harus diset SEBELUM bind, kalau tidak restart server gagal "Address already in use".
+    server = ServerSocket().apply {
+      reuseAddress = true
+      bind(java.net.InetSocketAddress(addr, port), 50)
+    }
     running = true
     Thread {
           while (running) {
@@ -495,7 +512,8 @@ class StaticServer(private val root: File, private val port: Int, private val pu
           return
         }
         var file = File(root, path).canonicalFile
-        if (!file.path.startsWith(root.canonicalPath)) {
+        val rootPath = root.canonicalPath
+        if (file.path != rootPath && !file.path.startsWith(rootPath + File.separator)) {
           send(403, "Forbidden", "text/plain", "403".toByteArray())
           return
         }
