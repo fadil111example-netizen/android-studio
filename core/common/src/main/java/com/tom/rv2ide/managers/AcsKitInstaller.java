@@ -37,7 +37,7 @@ public final class AcsKitInstaller {
   private static final Logger LOG = LoggerFactory.getLogger(AcsKitInstaller.class);
 
   /** Naikkan angka ini setiap isi kit berubah agar terpasang ulang. */
-  public static final String KIT_VERSION = "3";
+  public static final String KIT_VERSION = "4";
 
   private static final String ASSET_DIR = "data/common/acs-kit";
   private static final String[] BIN_SCRIPTS = {"acs-distro", "acs-runtime", "acs-plugin", "acs-doctor"};
