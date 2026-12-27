@@ -1,0 +1,18 @@
+{
+  "id": "radare2",
+  "name": "radare2",
+  "version": "1.0.0",
+  "description": "Disassembler radare2 (dipasang dari Ubuntu terbaru)",
+  "prompt": "Pakai r2_info untuk ringkasan binary, r2_cmd untuk perintah radare2 (mis. 'aaa; afl', 'pdf @ main').",
+  "tools": [
+    { "name": "r2_info", "description": "Ringkasan binary (format, arsitektur, entry, import/export)",
+      "command": "acs-distro run -- r2 -q -c 'iI;ie;ii~[3]' {{path}}", "timeout": 120,
+      "parameters": { "path": { "type": "string", "description": "Path binary", "required": true } } },
+    { "name": "r2_cmd", "description": "Jalankan perintah radare2 pada binary",
+      "command": "acs-distro run -- r2 -q -e scr.color=0 -c {{cmd}} {{path}}", "timeout": 300,
+      "parameters": { "path": { "type": "string", "description": "Path binary", "required": true },
+                      "cmd": { "type": "string", "description": "Perintah r2, mis. 'aaa; afl'", "required": true } } }
+  ],
+  "mcpServers": [],
+  "skills": [ { "name": "triage-binary", "steps": "1) r2_info 2) r2_cmd 'aaa; afl~main' 3) r2_cmd 'pdf @ main'" } ]
+}

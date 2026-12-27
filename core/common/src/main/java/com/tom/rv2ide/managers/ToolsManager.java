@@ -69,6 +69,7 @@ public class ToolsManager {
       runStep("color-scheme", () -> extractColorScheme(app));
       runStep("init-script", ToolsManager::writeInitScript);
       runStep("ideenv", ToolsManager::deleteIdeenv);
+      runStep("acs-kit", () -> AcsKitInstaller.install(app));
     }).whenComplete((__, error) -> {
       if (error != null) {
         LOG.error("Error extracting tools", error);

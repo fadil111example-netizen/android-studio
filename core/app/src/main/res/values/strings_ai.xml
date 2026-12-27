@@ -223,4 +223,14 @@
   <string name="splash_badge">AI Agent siap membantu</string>
   <string name="splash_footer">Dibuat dengan ❤ untuk pengembang Android</string>
   <string name="splash_status">Memuat ruang kerja…</string>
+
+  <!-- Sesi AI mandiri & ruang kerja -->
+  <string name="ai_chat_new_session_title">Sesi baru — pilih ruang kerja</string>
+  <string name="ai_chat_workspace_title">Ganti folder kerja sesi ini</string>
+  <string name="ai_chat_ws_empty">✦ Ruang kerja kosong (mandiri, tanpa proyek)</string>
+  <string name="ai_chat_ws_path">📂 Buka folder dari path…</string>
+  <string name="ai_chat_ws_sdcard">💾 Seluruh penyimpanan (/storage/emulated/0)</string>
+  <string name="ai_chat_ws_invalid">Folder tidak ditemukan.</string>
+  <string name="ai_chat_auto_on">Auto izinkan semua: AKTIF</string>
+  <string name="ai_chat_auto_off">Auto izinkan semua: MATI</string>
 </resources>

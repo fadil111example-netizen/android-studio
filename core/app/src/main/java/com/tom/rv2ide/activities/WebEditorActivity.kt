@@ -149,7 +149,7 @@ class WebEditorActivity : AppCompatActivity() {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       setPadding(dp(12), dp(8), dp(8), dp(8))
-      setBackgroundColor(Color.parseColor("#0B2B3A"))
+      setBackgroundColor(Color.parseColor("#0B0F2E"))
       addView(titleView)
       addView(small("File") { showFiles() })
       addView(small("Simpan") { save(true) })
@@ -204,7 +204,7 @@ class WebEditorActivity : AppCompatActivity() {
     }
     val symbolScroll = HorizontalScrollView(this).apply {
       isHorizontalScrollBarEnabled = false
-      setBackgroundColor(Color.parseColor("#0B2B3A"))
+      setBackgroundColor(Color.parseColor("#0B0F2E"))
       addView(symbols)
     }
 

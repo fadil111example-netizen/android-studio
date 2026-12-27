@@ -58,6 +58,7 @@ object McpStdioBridge {
   private class Session(val process: Process, val writer: BufferedWriter) {
     val pending = ConcurrentHashMap<String, Pending>()
     @Volatile var alive = true
+    @Volatile var initialized = false
     @Volatile var lastError: String? = null
   }
 
@@ -82,9 +83,9 @@ object McpStdioBridge {
           StdioServer(
               id = "rea",
               command = "npx",
-              args = listOf("-y", "rea-agents@7.0.0", "mcp"),
+              args = listOf("-y", "rea-agents@latest", "mcp"),
           )
-      )
+      ) + PluginManager.mcpServers()
 
   fun find(id: String): StdioServer? = builtin().firstOrNull { it.id == id }
 
@@ -93,16 +94,11 @@ object McpStdioBridge {
     sessions[server.id]?.let { if (it.alive && it.process.isAlive) return it }
 
     return try {
-      val pb = ProcessBuilder(listOf(server.command) + server.args)
+      val line = (listOf(server.command) + server.args).joinToString(" ") { AcsEnv.quote(it) }
+      val dir = server.workDir ?: workDir
+      val pb = AcsEnv.processFor(line, dir?.let { File(it) }, exec = true)
       pb.redirectErrorStream(false)
       if (server.env.isNotEmpty()) pb.environment().putAll(server.env)
-      val dir = server.workDir ?: workDir
-      if (dir != null && File(dir).isDirectory) pb.directory(File(dir))
-      // Node di Android butuh PATH yang berisi binari termux/prefix bila ada.
-      val path = pb.environment()["PATH"].orEmpty()
-      val extra = listOf("/data/data/com.termux/files/usr/bin", "/system/bin", "/system/xbin")
-      pb.environment()["PATH"] = (listOf(path) + extra).filter { it.isNotBlank() }.joinToString(":")
-      pb.environment()["NO_COLOR"] = "1"
 
       val process = pb.start()
       val session = Session(process, BufferedWriter(OutputStreamWriter(process.outputStream, "UTF-8")))
@@ -202,6 +198,13 @@ object McpStdioBridge {
 
   /** Inisialisasi handshake MCP lalu ambil daftar tool. */
   fun listTools(server: StdioServer, workDir: String? = null): List<McpTool> {
+    val existing = sessions[server.id]
+    if (existing == null || !existing.initialized || !existing.alive) handshake(server, workDir)
+    val result = rpc(server, "tools/list", JSONObject(), workDir)
+    return parseTools(server, result)
+  }
+
+  private fun handshake(server: StdioServer, workDir: String?) {
     runCatching {
       rpc(
           server,
@@ -235,7 +238,10 @@ object McpStdioBridge {
       }
     }
 
-    val result = rpc(server, "tools/list", JSONObject(), workDir)
+    sessions[server.id]?.initialized = true
+  }
+
+  private fun parseTools(server: StdioServer, result: JSONObject): List<McpTool> {
     val arr = result.optJSONArray("tools") ?: return emptyList()
     val out = ArrayList<McpTool>()
     for (i in 0 until arr.length()) {
@@ -308,7 +314,10 @@ object McpStdioBridge {
 
   private fun StdioServer.name(): String = if (id == "rea") "REA" else id
 
-  private fun startupHint(server: StdioServer): String =
-      "Server MCP '${server.name()}' tidak bisa dijalankan. Pastikan Node.js/npx tersedia " +
-          "(mis. lewat Termux: pkg install nodejs), lalu coba lagi."
+  private fun startupHint(server: StdioServer): String {
+    val err = sessions[server.id]?.lastError?.trim().orEmpty()
+    return "Server MCP '${server.name()}' tidak bisa dijalankan. Pastikan runtime-nya terpasang " +
+        "(buka Terminal lalu jalankan: acs-runtime install node), lalu coba lagi." +
+        (if (err.isNotEmpty()) " Detail: " + err.takeLast(400) else "")
+  }
 }

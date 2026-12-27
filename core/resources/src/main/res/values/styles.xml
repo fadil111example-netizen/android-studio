@@ -20,25 +20,31 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
   <style name="Theme.AndroidIDE.Material3" parent="Theme.Material3.Light.NoActionBar">
-    <item name="colorPrimary">#00694B</item>
+    <item name="colorPrimary">#4355B9</item>
     <item name="colorOnPrimary">#FFFFFF</item>
-    <item name="colorPrimaryContainer">#86F8C7</item>
-    <item name="colorOnPrimaryContainer">#002115</item>
-    <item name="colorSecondary">#4D6357</item>
+    <item name="colorPrimaryContainer">#DEE0FF</item>
+    <item name="colorOnPrimaryContainer">#00105C</item>
+    <item name="colorSecondary">#5A5D72</item>
     <item name="colorOnSecondary">#FFFFFF</item>
-    <item name="colorSecondaryContainer">#CFE9D9</item>
-    <item name="colorOnSecondaryContainer">#0A1F15</item>
-    <item name="colorTertiary">#3D6373</item>
+    <item name="colorSecondaryContainer">#DFE1F9</item>
+    <item name="colorOnSecondaryContainer">#171B2C</item>
+    <item name="colorTertiary">#00677F</item>
     <item name="colorOnTertiary">#FFFFFF</item>
-    <item name="colorTertiaryContainer">#C1E8FB</item>
-    <item name="colorOnTertiaryContainer">#001F29</item>
-    <item name="colorSurface">#F5FBF5</item>
-    <item name="colorOnSurface">#171D19</item>
-    <item name="colorSurfaceVariant">#DCE5DD</item>
-    <item name="colorOnSurfaceVariant">#404943</item>
-    <item name="colorOutline">#707973</item>
-    <item name="android:colorBackground">#F5FBF5</item>
-    <item name="colorOnBackground">#171D19</item>
+    <item name="colorTertiaryContainer">#B7EAFF</item>
+    <item name="colorOnTertiaryContainer">#001F28</item>
+    <item name="colorSurface">#FBF8FF</item>
+    <item name="colorOnSurface">#1B1B21</item>
+    <item name="colorSurfaceVariant">#E3E1EC</item>
+    <item name="colorOnSurfaceVariant">#46464F</item>
+    <item name="colorOutline">#777680</item>
+    <item name="android:colorBackground">#FBF8FF</item>
+    <item name="colorOnBackground">#1B1B21</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+    <item name="colorSurfaceContainerLow">#F5F2FA</item>
+    <item name="colorSurfaceContainer">#EFEDF4</item>
+    <item name="colorSurfaceContainerHigh">#E9E7EF</item>
+    <item name="colorSurfaceContainerHighest">#E4E1E9</item>
+    <item name="colorOutlineVariant">#C7C5D0</item>
     <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.AcsSmall</item>
     <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.AcsMedium</item>
     <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.AcsLarge</item>
@@ -47,8 +53,8 @@
 
   <style name="Theme.AndroidIDE.Base" parent="Theme.AndroidIDE.Material3">
     <item name="android:textCursorDrawable">@drawable/textfield_cursor</item>
-    <item name="fontFamily">@font/josefin_sans</item>
-    <item name="android:fontFamily">@font/josefin_sans</item>
+    <item name="fontFamily">sans-serif</item>
+    <item name="android:fontFamily">sans-serif</item>
   </style>
 
   <style name="Theme.AndroidIDE.Styled" parent="Theme.AndroidIDE.Base">

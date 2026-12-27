@@ -76,16 +76,16 @@ constructor(val actions: List<MainScreenAction> = emptyList()) :
 
     val accents =
         mapOf(
-            14 to 0xFF14B86B.toInt(),
+            14 to 0xFF7C5CFF.toInt(),
             2 to 0xFFF59E0B.toInt(), 3 to 0xFFEF4444.toInt(), 8 to 0xFF8B5CF6.toInt(),
             9 to 0xFF14B8A6.toInt(), 10 to 0xFFEC4899.toInt(), 11 to 0xFF3B82F6.toInt(), 12 to 0xFFF97316.toInt(),
-            13 to 0xFF22C55E.toInt(), 4 to 0xFF64748B.toInt(), 5 to 0xFF14B8A6.toInt(), 6 to 0xFF22C55E.toInt(), 7 to 0xFFF97316.toInt(),
+            13 to 0xFF22D3EE.toInt(), 4 to 0xFF64748B.toInt(), 5 to 0xFF14B8A6.toInt(), 6 to 0xFF22D3EE.toInt(), 7 to 0xFFF97316.toInt(),
         )
 
     /** Gradient kartu besar untuk tema gelap (warna pekat). */
     val gradientsDark =
         mapOf(
-            0 to intArrayOf(0xFF0F7A52.toInt(), 0xFF22C55E.toInt()),
+            0 to intArrayOf(0xFF3B33C8.toInt(), 0xFF22D3EE.toInt()),
             1 to intArrayOf(0xFF1E3A8A.toInt(), 0xFF3B82F6.toInt()),
         )
 
@@ -229,7 +229,7 @@ constructor(val actions: List<MainScreenAction> = emptyList()) :
             val dark = isDark(b.root)
             val g =
                 (if (dark) gradientsDark else gradientsLight)[a.id]
-                    ?: intArrayOf(0xFF0F7A52.toInt(), 0xFF22C55E.toInt())
+                    ?: intArrayOf(0xFF3B33C8.toInt(), 0xFF22D3EE.toInt())
             b.container.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, g).apply { cornerRadius = 28 * d }
             b.icon.setImageResource(a.icon)
             b.icon.imageTintList = ColorStateList.valueOf(Color.WHITE)

@@ -297,7 +297,7 @@ class GitHubActivity : AppCompatActivity() {
       background =
           GradientDrawable(
                   GradientDrawable.Orientation.TL_BR,
-                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
+                  intArrayOf(Color.parseColor("#0B0F2E"), Color.parseColor("#3B33C8"), Color.parseColor("#7C5CFF")),
               )
               .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)

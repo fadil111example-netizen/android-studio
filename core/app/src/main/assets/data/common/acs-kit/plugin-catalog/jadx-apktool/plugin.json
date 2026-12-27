@@ -1,0 +1,19 @@
+{
+  "id": "jadx-apktool",
+  "name": "JADX + Apktool",
+  "version": "1.0.0",
+  "description": "Dekompilasi APK ke Java (jadx) dan decode resource/smali (apktool)",
+  "prompt": "Untuk APK: jalankan jadx_decompile lalu baca hasilnya dengan read_file/grep; gunakan apktool_decode untuk AndroidManifest, resource, dan smali.",
+  "tools": [
+    { "name": "jadx_decompile", "description": "Dekompilasi APK/DEX/JAR ke sumber Java",
+      "command": "bash {{plugin_dir}}/run.sh jadx {{path}} {{out}}", "timeout": 900,
+      "parameters": { "path": { "type": "string", "description": "Path APK", "required": true },
+                      "out": { "type": "string", "description": "Folder keluaran", "required": true } } },
+    { "name": "apktool_decode", "description": "Decode APK (manifest, resource, smali)",
+      "command": "bash {{plugin_dir}}/run.sh apktool {{path}} {{out}}", "timeout": 600,
+      "parameters": { "path": { "type": "string", "description": "Path APK", "required": true },
+                      "out": { "type": "string", "description": "Folder keluaran", "required": true } } }
+  ],
+  "mcpServers": [],
+  "skills": []
+}

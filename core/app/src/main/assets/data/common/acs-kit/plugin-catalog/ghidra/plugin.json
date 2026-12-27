@@ -1,0 +1,18 @@
+{
+  "id": "ghidra",
+  "name": "Ghidra (headless)",
+  "version": "1.0.0",
+  "description": "Reverse engineering dengan Ghidra headless: daftar fungsi & dekompilasi",
+  "prompt": "Untuk binary native (.so/ELF) pakai ghidra_functions dulu, lalu ghidra_decompile untuk fungsi yang menarik. Analisis pertama bisa lama; beri timeout besar.",
+  "tools": [
+    { "name": "ghidra_functions", "description": "Impor binary, analisis otomatis, dan daftar fungsi",
+      "command": "bash {{plugin_dir}}/run.sh functions {{path}}", "timeout": 1500,
+      "parameters": { "path": { "type": "string", "description": "Path binary", "required": true } } },
+    { "name": "ghidra_decompile", "description": "Dekompilasi satu fungsi ke pseudo-C",
+      "command": "bash {{plugin_dir}}/run.sh decompile {{path}} {{function}}", "timeout": 1500,
+      "parameters": { "path": { "type": "string", "description": "Path binary", "required": true },
+                      "function": { "type": "string", "description": "Nama fungsi", "required": true } } }
+  ],
+  "mcpServers": [],
+  "skills": [ { "name": "analisis-so", "steps": "1) ghidra_functions 2) pilih JNI_OnLoad / Java_* 3) ghidra_decompile" } ]
+}

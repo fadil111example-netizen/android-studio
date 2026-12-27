@@ -3,6 +3,7 @@ package com.tom.rv2ide.web
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment
 import com.tom.rv2ide.app.IDEApplication
 import com.tom.rv2ide.utils.Environment
+import com.tom.rv2ide.artificial.engine.AcsEnv
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -137,7 +138,7 @@ http.createServer((req, res) => {
   }
   let p = req.url.split('?')[0];
   if (p === '/') p = '/index.html';
-  const file = path.join(__dirname, 'public', path.normalize(p));
+  const file = path.join(__dirname, 'public', path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Tidak ditemukan'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
@@ -242,21 +243,48 @@ object WebRuntime {
 
   fun startStatic(dir: File, p: Int, pub: Boolean) {
     stop()
-    val s = StaticServer(dir, p, pub) { log(it) }
-    s.start()
+    // Port sibuk (mis. sisa sesi sebelumnya)? Coba port berikutnya, bukan langsung gagal.
+    var chosen = p
+    var s: StaticServer? = null
+    var lastError: Throwable? = null
+    for (candidate in p..(p + 20)) {
+      val attempt = StaticServer(dir, candidate, pub) { log(it) }
+      try {
+        attempt.start()
+        s = attempt
+        chosen = candidate
+        break
+      } catch (e: Throwable) {
+        lastError = e
+      }
+    }
+    if (s == null) throw IOException("Tidak ada port kosong di $p-${p + 20}: ${lastError?.message}")
+    if (chosen != p) log("⚠ Port $p sibuk, memakai port $chosen.")
     server = s
-    port = p
+    port = chosen
     publicAccess = pub
-    log("▶ Server statis berjalan di port $p (${if (pub) "PUBLIK di jaringan yang sama" else "privat, hanya HP ini"}).")
+    log("▶ Server statis berjalan di port $chosen (${if (pub) "PUBLIK di jaringan yang sama" else "privat, hanya HP ini"}).")
   }
 
   fun startCommand(dir: File, command: String, p: Int, pub: Boolean) {
     stop()
     val host = if (pub) "0.0.0.0" else "127.0.0.1"
     val cmd = command.replace("{HOST}", host).replace("{PORT}", p.toString())
+    // Runtime belum ada? Pasang otomatis (versi terbaru) lalu jalankan ulang.
+    val first = cmd.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
+    val rt = runtimeFor(first)
+    if (rt != null && !hasCommand(first)) {
+      log("⚙ '$first' belum terpasang — memasang runtime $rt versi terbaru secara otomatis...")
+      val install = if (rt == "php") "acs-runtime apt php-cli" else "acs-runtime install $rt"
+      runOnce(dir, install) { code ->
+        if (code == 0) startCommand(dir, command, p, pub)
+        else log("✗ Gagal memasang $rt. Coba manual di Terminal: $install")
+      }
+      return
+    }
     val wrapped = if (Regex("[;&|]").containsMatchIn(cmd) || Regex("^\\s*[A-Za-z_]+=").containsMatchIn(cmd)) cmd else "exec $cmd"
     val pb = ProcessBuilder(Environment.BASH_SHELL.absolutePath, "-c", wrapped)
-    pb.environment().putAll(HashMap(TermuxShellEnvironment().getEnvironment(IDEApplication.instance, false)))
+    pb.environment().putAll(baseEnv())
     pb.environment()["HOST"] = host
     pb.environment()["PORT"] = p.toString()
     pb.directory(dir)
@@ -286,8 +314,30 @@ object WebRuntime {
 
   // ------------------------------------------------------------------------ perintah sekali jalan
 
-  private fun baseEnv(): HashMap<String, String> =
-      HashMap(TermuxShellEnvironment().getEnvironment(IDEApplication.instance, false))
+  private fun baseEnv(): HashMap<String, String> {
+    val env = HashMap(TermuxShellEnvironment().getEnvironment(IDEApplication.instance, false))
+    // PATH lengkap (termasuk runtime terbaru dari acs-runtime), HOME, TMPDIR, JAVA_HOME, dst.
+    AcsEnv.apply(env)
+    env["NO_COLOR"] = "0"
+    return env
+  }
+
+  private fun hasCommand(name: String): Boolean =
+      try {
+        val pb = AcsEnv.processFor("command -v " + AcsEnv.quote(name) + " >/dev/null 2>&1", null)
+        pb.start().waitFor() == 0
+      } catch (e: Throwable) {
+        false
+      }
+
+  /** Perintah pertama -> nama runtime acs-runtime (null bila tidak dikenal). */
+  private fun runtimeFor(first: String): String? =
+      when (first) {
+        "node", "npm", "npx", "pnpm", "yarn" -> "node"
+        "python", "python3", "pip", "pip3", "uvicorn", "flask" -> "python"
+        "php" -> "php"
+        else -> null
+      }
 
   /** Menjalankan perintah sekali (mis. npm install) dan mencatat outputnya ke log. */
   fun runOnce(dir: File, command: String, onDone: (Int) -> Unit) {
@@ -494,14 +544,18 @@ class StaticServer(private val root: File, private val port: Int, private val pu
         val reader = it.getInputStream().bufferedReader()
         val first = reader.readLine() ?: return
         var line = reader.readLine()
-        while (!line.isNullOrEmpty()) line = reader.readLine()
+        var rangeHeader: String? = null
+        while (!line.isNullOrEmpty()) {
+          if (line.startsWith("Range:", ignoreCase = true)) rangeHeader = line.substringAfter(':').trim()
+          line = reader.readLine()
+        }
         val parts = first.split(' ')
         val method = parts[0]
         val path = URLDecoder.decode((parts.getOrNull(1) ?: "/").substringBefore('?'), "UTF-8")
         val out = it.getOutputStream()
 
-        fun send(code: Int, status: String, type: String, body: ByteArray) {
-          val head = "HTTP/1.1 $code $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        fun send(code: Int, status: String, type: String, body: ByteArray, extra: String = "") {
+          val head = "HTTP/1.1 $code $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nAccept-Ranges: bytes\r\n$extra" + "Connection: close\r\n\r\n"
           out.write(head.toByteArray())
           if (method != "HEAD") out.write(body)
           out.flush()
@@ -518,6 +572,11 @@ class StaticServer(private val root: File, private val port: Int, private val pu
           return
         }
         if (file.isDirectory) file = File(file, "index.html")
+        // SPA (React/Vue router): rute tanpa ekstensi yang tidak ada -> index.html
+        if (!file.isFile && File(path).extension.isEmpty()) {
+          val spa = File(root, "index.html")
+          if (spa.isFile) file = spa
+        }
         if (!file.isFile) {
           send(404, "Not Found", "text/plain; charset=utf-8", "404 - Tidak ditemukan".toByteArray())
           onLog("404 $path")
@@ -530,6 +589,25 @@ class StaticServer(private val root: File, private val port: Int, private val pu
           val text = String(bytes, Charsets.UTF_8)
           val i = text.lastIndexOf("</body>", ignoreCase = true)
           bytes = (if (i >= 0) text.substring(0, i) + reloadScript + text.substring(i) else text + reloadScript).toByteArray()
+        }
+        val range = rangeHeader?.let { Regex("bytes=(\\d*)-(\\d*)").find(it) }
+        if (range != null && ext != "html" && ext != "htm" && bytes.isNotEmpty()) {
+          val startStr = range.groupValues[1]
+          val endStr = range.groupValues[2]
+          var from = if (startStr.isEmpty()) 0 else startStr.toInt()
+          var to = if (endStr.isEmpty()) bytes.size - 1 else endStr.toInt()
+          if (startStr.isEmpty() && endStr.isNotEmpty()) {
+            from = (bytes.size - endStr.toInt()).coerceAtLeast(0)
+            to = bytes.size - 1
+          }
+          to = to.coerceAtMost(bytes.size - 1)
+          if (from > to) {
+            send(416, "Range Not Satisfiable", "text/plain", ByteArray(0), "Content-Range: bytes */${bytes.size}\r\n")
+            return
+          }
+          send(206, "Partial Content", type, bytes.copyOfRange(from, to + 1), "Content-Range: bytes $from-$to/${bytes.size}\r\n")
+          onLog("206 $method $path")
+          return
         }
         send(200, "OK", type, bytes)
         onLog("200 $method $path")

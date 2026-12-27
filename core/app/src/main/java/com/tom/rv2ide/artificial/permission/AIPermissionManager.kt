@@ -43,6 +43,10 @@ class AIPermissionManager(private val context: Context) {
         context.getSharedPreferences("ai_permissions", Context.MODE_PRIVATE)
 
     companion object {
+        /** Ruang kerja sesi AI yang sedang berjalan (diisi oleh AgentRuntime sebelum tiap giliran). */
+        @Volatile
+        var sessionWorkspace: String? = null
+
         private const val KEY_FILE_WRITE_ENABLED = "file_write_enabled"
         private const val KEY_ALLOWED_DIRECTORIES = "allowed_directories"
         private const val KEY_REQUIRE_CONFIRMATION = "require_confirmation"
@@ -160,6 +164,13 @@ class AIPermissionManager(private val context: Context) {
      */
     private fun effectiveDirectories(): Set<String> {
         val out = getAllowedDirectories().toMutableSet()
+        // Sesi AI bersifat MANDIRI: bila sesi punya ruang kerja sendiri, hanya itu (plus daftar izin
+        // pengguna) yang berlaku — bukan proyek yang kebetulan sedang terbuka di editor.
+        val ws = sessionWorkspace
+        if (!ws.isNullOrBlank()) {
+            out.add(normalize(ws))
+            return out
+        }
         try {
             val root = ProjectHelper.getProjectRoot()
             if (root != null && root.exists()) {

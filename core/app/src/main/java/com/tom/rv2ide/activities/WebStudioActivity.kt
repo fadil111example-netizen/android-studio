@@ -94,7 +94,7 @@ class WebStudioActivity : AppCompatActivity() {
         fallback
       }
 
-  private fun accent(): Int = themeColor(android.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+  private fun accent(): Int = themeColor(android.R.attr.colorPrimary, Color.parseColor("#7C5CFF"))
 
   private fun onSurface(): Int = themeColor(com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
 
@@ -203,7 +203,7 @@ class WebStudioActivity : AppCompatActivity() {
       background =
           GradientDrawable(
                   GradientDrawable.Orientation.TL_BR,
-                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), accent()),
+                  intArrayOf(Color.parseColor("#0B0F2E"), Color.parseColor("#3B33C8"), accent()),
               )
               .apply { cornerRadius = dp(26).toFloat() }
       addView(logo)

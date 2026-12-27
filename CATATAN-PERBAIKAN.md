@@ -14,3 +14,6 @@ atau `./gradlew :core:app:assembleDebug` dulu.
 6. Web Studio: MIME .mjs/.wasm, ServerSocket reuseAddress sebelum bind, path traversal
    sibling-folder, pb.start() tanpa try/catch.
 7. MainActivity: pernyataan `app` nyasar dihapus.
+
+## V2
+Lihat `PERBAIKAN-V2.md` (terminal kit & runtime terbaru, sesi AI mandiri, MCP/REA, plugin, Web Studio, tema baru).

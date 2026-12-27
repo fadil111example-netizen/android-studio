@@ -1,0 +1,19 @@
+#!@PREFIX@/bin/bash
+# acs-doctor — diagnosa & perbaiki lingkungan terminal (apt/dpkg, repo, DNS, runtime).
+: "${PREFIX:=@PREFIX@}"; : "${HOME:=@HOME@}"
+ok(){ printf '\e[32m ✔ \e[0m%s\n' "$*"; }; bad(){ printf '\e[31m ✘ \e[0m%s\n' "$*"; }; inf(){ printf '\e[36m ➜ \e[0m%s\n' "$*"; }
+FIX=0; [ "${1:-}" = "--fix" ] && FIX=1
+echo "== Android Code Studio · diagnosa terminal =="
+[ -x "$PREFIX/bin/bash" ] && ok "bash: $(bash --version | head -1)" || bad "bash tidak ada"
+if curl -fsS --max-time 10 -o /dev/null https://nodejs.org 2>/dev/null; then ok "internet (HTTPS) OK"; else bad "tidak bisa membuka https://nodejs.org (cek koneksi/DNS)"; [ $FIX = 1 ] && { printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$PREFIX/etc/resolv.conf"; inf "resolv.conf diperbaiki"; }; fi
+echo "-- sumber paket:"; cat "$PREFIX/etc/apt/sources.list" 2>/dev/null | sed 's/^/   /'
+if timeout 25 apt-get update -o Dir::State::lists=/dev/null -o APT::Get::List-Cleanup=0 --print-uris -qq >/dev/null 2>&1; then ok "apt dapat membaca konfigurasi"; else bad "apt bermasalah"; fi
+for L in "$PREFIX/var/lib/dpkg/lock" "$PREFIX/var/lib/dpkg/lock-frontend" "$PREFIX/var/lib/apt/lists/lock"; do
+  if [ -e "$L" ] && ! (command -v fuser >/dev/null && fuser "$L" >/dev/null 2>&1); then :; fi
+done
+if dpkg --audit 2>/dev/null | grep -q .; then bad "ada paket setengah terpasang"; [ $FIX = 1 ] && { dpkg --configure -a; apt-get -f install -y; }; else ok "dpkg bersih"; fi
+df -h "$HOME" 2>/dev/null | tail -1 | awk '{print "   ruang kosong: " $4 " tersisa (" $5 " terpakai)"}'
+for t in node python3 git java npm pip; do if command -v $t >/dev/null; then ok "$t → $(command -v $t)"; else inf "$t belum ada"; fi; done
+[ -x "$PREFIX/bin/acs-distro" ] && "$PREFIX/bin/acs-distro" status
+"$PREFIX/bin/acs-runtime" check --quiet 2>/dev/null
+echo; echo "Tip: jalankan 'acs-doctor --fix' untuk memperbaiki otomatis."

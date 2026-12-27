@@ -1,0 +1,98 @@
+#!@PREFIX@/bin/bash
+# acs-plugin — kelola plugin Android Code Studio (tool AI, server MCP, skill).
+# Plugin = folder berisi plugin.json, tersimpan di ~/.acs/plugins/<id>/ . AI Agent otomatis
+# memuatnya di giliran berikutnya (tanpa restart).
+set -u
+: "${PREFIX:=@PREFIX@}"
+: "${HOME:=@HOME@}"
+ACS="$HOME/.acs"; PL="$ACS/plugins"; CAT="$ACS/plugin-catalog"; TMPD="${TMPDIR:-$PREFIX/tmp}"
+mkdir -p "$PL" "$TMPD"
+c_ok=$'\e[32m'; c_err=$'\e[31m'; c_inf=$'\e[36m'; c_off=$'\e[0m'
+ok()  { printf '%s[ ok ]%s %s\n' "$c_ok" "$c_off" "$*"; }
+say() { printf '%s[plugin]%s %s\n' "$c_inf" "$c_off" "$*"; }
+die() { printf '%s[gagal]%s %s\n' "$c_err" "$c_off" "$*" >&2; exit 1; }
+pid() { sed -n 's/.*"id" *: *"\([A-Za-z0-9_.-]*\)".*/\1/p' "$1/plugin.json" | head -1; }
+pfield() { sed -n "s/.*\"$2\" *: *\"\([^\"]*\)\".*/\1/p" "$1/plugin.json" | head -1; }
+
+install_dir() { # install_dir SRC
+  local src="$1"; [ -f "$src/plugin.json" ] || die "plugin.json tidak ada di $src"
+  local id; id=$(pid "$src"); [ -n "$id" ] || id=$(basename "$src")
+  rm -rf "$PL/$id"; mkdir -p "$PL"; cp -a "$src" "$PL/$id" || die "gagal menyalin"
+  chmod -R u+rwX "$PL/$id"; find "$PL/$id" -name '*.sh' -exec chmod +x {} \;
+  [ -x "$PL/$id/setup.sh" ] && { say "menjalankan setup.sh ..."; (cd "$PL/$id" && bash ./setup.sh) || echo "(setup.sh selesai dengan peringatan)"; }
+  ok "plugin '$id' terpasang → $PL/$id (aktif di sesi AI berikutnya)"
+}
+
+cmd_install() {
+  local src="${1:-}"; [ -n "$src" ] || die "pakai: acs-plugin install <nama-katalog|url-git|url-zip|folder>"
+  if [ -d "$CAT/$src" ]; then install_dir "$CAT/$src"; return; fi
+  if [ -d "$src" ]; then install_dir "$src"; return; fi
+  local w="$TMPD/plugin-$$"; rm -rf "$w"; mkdir -p "$w"
+  case "$src" in
+    *.zip) curl -fL --retry 3 -o "$w/p.zip" "$src" || die "unduh gagal"; unzip -q "$w/p.zip" -d "$w/x" || die "zip rusak" ;;
+    http*|git@*) git clone --depth 1 "$src" "$w/x" || die "git clone gagal" ;;
+    *) die "tidak dikenal: $src (lihat: acs-plugin catalog)" ;;
+  esac
+  local d; d=$(dirname "$(find "$w/x" -maxdepth 3 -name plugin.json | head -1)")
+  [ -f "$d/plugin.json" ] || die "plugin.json tidak ditemukan di sumber"
+  install_dir "$d"; rm -rf "$w"
+}
+
+cmd_list() {
+  local d any=0
+  for d in "$PL"/*/; do
+    [ -f "$d/plugin.json" ] || continue; any=1
+    local st="aktif"; [ -f "$d/.disabled" ] && st="nonaktif"
+    printf '%-18s v%-8s %-9s %s\n' "$(basename "$d")" "$(pfield "$d" version)" "$st" "$(pfield "$d" description)"
+  done
+  [ $any = 1 ] || echo "(belum ada plugin — coba: acs-plugin catalog)"
+}
+
+cmd_catalog() {
+  echo "Plugin bawaan (acs-plugin install <nama>):"
+  local d; for d in "$CAT"/*/; do [ -f "$d/plugin.json" ] && printf '  %-14s %s\n' "$(basename "$d")" "$(pfield "$d" description)"; done
+}
+
+cmd_new() {
+  local id="${1:-}"; [ -n "$id" ] || die "pakai: acs-plugin new <id>"
+  local d="$PL/$id"; [ -e "$d" ] && die "$d sudah ada"; mkdir -p "$d"
+  cat > "$d/plugin.json" <<J
+{
+  "id": "$id",
+  "name": "$id",
+  "version": "0.1.0",
+  "description": "Plugin buatan sendiri",
+  "prompt": "Jelaskan di sini kapan AI harus memakai tool plugin ini.",
+  "tools": [
+    {
+      "name": "hello",
+      "description": "Contoh tool: mencetak pesan",
+      "command": "echo halo {{nama}} dari plugin $id",
+      "parameters": { "nama": { "type": "string", "description": "Nama", "required": true } }
+    }
+  ],
+  "mcpServers": [],
+  "skills": []
+}
+J
+  ok "kerangka plugin dibuat: $d/plugin.json"
+}
+
+case "${1:-help}" in
+  install) shift; cmd_install "$@" ;;
+  remove|uninstall) shift; [ -n "${1:-}" ] && [ -d "$PL/$1" ] && rm -rf "$PL/$1" && ok "dihapus: $1" || die "plugin tidak ada" ;;
+  enable)  shift; rm -f "$PL/$1/.disabled" && ok "aktif: $1" ;;
+  disable) shift; [ -d "$PL/$1" ] && : > "$PL/$1/.disabled" && ok "nonaktif: $1" ;;
+  list|ls) cmd_list ;;
+  catalog) cmd_catalog ;;
+  new)     shift; cmd_new "$@" ;;
+  info)    shift; cat "$PL/$1/plugin.json" ;;
+  *) cat <<U
+acs-plugin — plugin untuk AI Agent (tool, MCP, skill)
+  acs-plugin catalog                  daftar plugin bawaan (ghidra, jadx-apktool, radare2)
+  acs-plugin install <nama|git|zip|folder>
+  acs-plugin list | info <id> | enable <id> | disable <id> | remove <id>
+  acs-plugin new <id>                 buat kerangka plugin sendiri
+U
+  ;;
+esac

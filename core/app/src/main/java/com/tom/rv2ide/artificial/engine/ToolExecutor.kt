@@ -149,7 +149,7 @@ class ToolExecutor(
             ToolSpecs.SKILL_SAVE -> skillSave(args)
             ToolSpecs.SKILL_USE -> skillUse(args)
             else ->
-                if (name.startsWith("mcp__")) mcpCall(name, args)
+                if (name.startsWith("mcp__") || name.startsWith("plugin__")) mcpCall(name, args)
                 else "ERROR: tool '$name' tidak dikenal."
           }
         } catch (e: Throwable) {
@@ -385,35 +385,8 @@ class ToolExecutor(
     if (!cwd.isDirectory) return@withContext "ERROR: direktori kerja '${cwd.absolutePath}' tidak ada."
     val timeout = args.optInt("timeout", 120).coerceIn(5, 600)
 
-    val candidates = listOf(Environment.BASH_SHELL, File("/system/bin/sh"), File("/bin/sh"))
-    val bash = candidates.firstOrNull { it != null && it.exists() }
-    if (bash == null) return@withContext "ERROR: shell tidak tersedia."
-
-    val pb = ProcessBuilder(bash.absolutePath, "-c", command)
-    pb.directory(cwd)
+    val pb = AcsEnv.processFor(command, cwd)
     pb.redirectErrorStream(true)
-    try {
-      val env = pb.environment()
-      // JAVA_HOME, LD_LIBRARY_PATH, GRADLE_USER_HOME, TMPDIR, dll. agar java/gradle/node/python jalan.
-      Environment.putEnvironment(env, false)
-      env["HOME"] = Environment.HOME.absolutePath
-      env["PREFIX"] = Environment.PREFIX.absolutePath
-      env["PATH"] =
-          listOf(
-                  Environment.BIN_DIR.absolutePath,
-                  File(Environment.PREFIX, "bin").absolutePath,
-                  "/system/bin",
-                  "/system/xbin",
-                  "/vendor/bin",
-              )
-              .distinct()
-              .joinToString(":")
-      env["TMPDIR"] = File(Environment.PREFIX, "tmp").absolutePath
-      env["LANG"] = "en_US.UTF-8"
-      env["ANDROID_HOME"] = Environment.ANDROID_HOME.absolutePath
-    } catch (e: Throwable) {
-      // sebagian Environment mungkin belum siap; abaikan
-    }
 
     val process =
         try {

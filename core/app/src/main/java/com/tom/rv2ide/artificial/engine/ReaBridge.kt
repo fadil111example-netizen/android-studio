@@ -101,6 +101,9 @@ object ReaBridge {
 
   @Volatile private var remoteChecked = false
 
+  /** Waktu kegagalan terakhir; kegagalan tidak lagi di-cache selamanya (dicoba ulang tiap 30 dtk). */
+  @Volatile private var lastFailureAt = 0L
+
   /** Semua tool REA: lokal selalu ada, remote (MCP) bila Node tersedia. */
   fun tools(workDir: File? = null): List<McpTool> {
     val out = ArrayList(localTools)
@@ -130,9 +133,15 @@ object ReaBridge {
 
   /** Coba hubungi server MCP REA; hasil di-cache agar tidak start Node berkali-kali. */
   private fun remoteTools(workDir: File?): List<McpTool> {
-    if (remoteChecked) return remoteCache ?: emptyList()
+    if (remoteChecked) {
+      if (remoteCache != null || System.currentTimeMillis() - lastFailureAt < 30_000L) {
+        return remoteCache ?: emptyList()
+      }
+    }
     synchronized(this) {
-      if (remoteChecked) return remoteCache ?: emptyList()
+      if (remoteChecked && (remoteCache != null || System.currentTimeMillis() - lastFailureAt < 30_000L)) {
+        return remoteCache ?: emptyList()
+      }
       val server = McpStdioBridge.find("rea")
       if (server == null) {
         remoteChecked = true
@@ -141,6 +150,7 @@ object ReaBridge {
       val list =
           runCatching { McpStdioBridge.listTools(server, workDir?.absolutePath) }.getOrNull()
       remoteCache = list?.map { it.copy(serverId = "rea") }
+      if (list == null) lastFailureAt = System.currentTimeMillis()
       remoteChecked = true
       return remoteCache ?: emptyList()
     }
@@ -149,6 +159,7 @@ object ReaBridge {
   fun invalidate() {
     remoteChecked = false
     remoteCache = null
+    lastFailureAt = 0L
   }
 
   /** Router untuk nama `mcp__rea__*`. */
@@ -176,7 +187,7 @@ object ReaBridge {
   }
 
   private fun hint(): String =
-      "Pasang Node.js (mis. di Termux: pkg install nodejs) agar tool REA lengkap (bedah binary, " +
+      "Pasang Node.js (di Terminal: acs-runtime install node) agar tool REA lengkap (bedah binary, " +
           "JS/Electron, .NET, website) bisa dipakai. Tool local_analyze & local_scan tetap berfungsi."
 
   // ------------------------------------------------------------------ tool lokal

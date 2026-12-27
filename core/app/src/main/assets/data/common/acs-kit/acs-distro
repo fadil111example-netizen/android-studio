@@ -1,0 +1,210 @@
+#!@PREFIX@/bin/bash
+# acs-distro — Ubuntu LTS terbaru di dalam proot (tanpa root).
+# Dipakai agar Node.js, Python, Go, Rust, dll. bisa selalu versi TERBARU walaupun repo apt
+# aplikasi (acs-packages) lebih lama. Semua unduhan berasal dari sumber resmi.
+set -u
+: "${PREFIX:=@PREFIX@}"
+: "${HOME:=@HOME@}"
+ACS="$HOME/.acs"
+ROOT="$ACS/distro/ubuntu"
+PRT="$ACS/proot"
+TMPD="${TMPDIR:-$PREFIX/tmp}"
+mkdir -p "$ACS" "$TMPD"
+
+c_ok=$'\e[32m'; c_err=$'\e[31m'; c_inf=$'\e[36m'; c_off=$'\e[0m'
+say()  { printf '%s[acs-distro]%s %s\n' "$c_inf" "$c_off" "$*"; }
+ok()   { printf '%s[ ok ]%s %s\n' "$c_ok" "$c_off" "$*"; }
+die()  { printf '%s[gagal]%s %s\n' "$c_err" "$c_off" "$*" >&2; exit 1; }
+
+case "$(uname -m)" in
+  aarch64|arm64)  TARCH=aarch64; UARCH=arm64 ;;
+  armv7l|armv8l|arm) TARCH=arm;  UARCH=armhf ;;
+  x86_64)         TARCH=x86_64;  UARCH=amd64 ;;
+  *) die "arsitektur $(uname -m) tidak didukung" ;;
+esac
+
+fetch() { # fetch URL OUT
+  curl -fL --retry 4 --retry-delay 2 --connect-timeout 20 -o "$2" "$1" || return 1
+}
+
+# ---------------------------------------------------------------- proot
+proot_ready() { [ -x "$PRT/bin/proot" ] || command -v proot >/dev/null 2>&1; }
+
+install_proot() {
+  proot_ready && return 0
+  say "Memasang proot (resmi dari packages.termux.dev)..."
+  local base="https://packages.termux.dev/apt/termux-main" idx="$TMPD/termux-main-Packages.$$"
+  fetch "$base/dists/stable/main/binary-$TARCH/Packages" "$idx" || die "tidak bisa mengunduh indeks paket (cek internet)"
+  local work="$TMPD/proot-work.$$"; rm -rf "$work"; mkdir -p "$work" "$PRT"
+  local pkgname file
+  for pkgname in proot libtalloc libandroid-shmem; do
+    file=$(awk -v p="$pkgname" 'BEGIN{RS="";FS="\n"} {n="";f=""; for(i=1;i<=NF;i++){ if($i=="Package: " p) n=p; if($i ~ /^Filename: /) f=substr($i,11)} if(n==p){print f; exit}}' "$idx")
+    [ -n "$file" ] || { say "paket $pkgname tidak ada di indeks (dilewati)"; continue; }
+    fetch "$base/$file" "$work/$pkgname.deb" || die "gagal mengunduh $pkgname"
+    dpkg-deb -x "$work/$pkgname.deb" "$work/x" || die "gagal mengekstrak $pkgname"
+  done
+  local src; src=$(find "$work/x" -type d -path '*/files/usr' | head -1)
+  [ -n "$src" ] || die "struktur paket proot tidak dikenali"
+  mkdir -p "$PRT/bin" "$PRT/lib" "$PRT/libexec"
+  cp -a "$src/bin/proot" "$PRT/bin/" || die "binari proot tidak ditemukan"
+  cp -a "$src"/lib/*.so* "$PRT/lib/" 2>/dev/null
+  [ -d "$src/libexec/proot" ] && cp -a "$src/libexec/proot" "$PRT/libexec/"
+  chmod 755 "$PRT/bin/proot" "$PRT"/libexec/proot/* 2>/dev/null
+  rm -rf "$work" "$idx"
+  ok "proot terpasang di $PRT"
+}
+
+proot_bin() { if [ -x "$PRT/bin/proot" ]; then echo "$PRT/bin/proot"; else command -v proot; fi; }
+
+# ---------------------------------------------------------------- rootfs
+latest_ubuntu_url() {
+  local list="$TMPD/ubuntu-rel.$$" ver rel
+  fetch "https://cdimage.ubuntu.com/ubuntu-base/releases/" "$list" || return 1
+  # LTS = tahun genap + ".04"; ambil yang tertinggi
+  ver=$(grep -oE 'href="[0-9]{2}\.04(\.[0-9]+)?/"' "$list" | sed -E 's/href="([^"/]+)\/"/\1/' \
+        | awk -F. '($1%2)==0' | sort -V | tail -1)
+  [ -n "$ver" ] || ver="24.04.3"
+  rel="https://cdimage.ubuntu.com/ubuntu-base/releases/$ver/release"
+  fetch "$rel/" "$list" || return 1
+  local f; f=$(grep -oE "ubuntu-base-[0-9.]+-base-$UARCH\.tar\.gz" "$list" | sort -V | tail -1)
+  rm -f "$list"
+  [ -n "$f" ] || return 1
+  echo "$rel/$f"
+}
+
+cmd_install() {
+  if [ -x "$ROOT/bin/bash" ] && [ "${1:-}" != "--force" ]; then ok "Ubuntu sudah terpasang di $ROOT"; return 0; fi
+  [ "${1:-}" = "--force" ] && cmd_remove_quiet
+  install_proot
+  say "Mencari rilis Ubuntu LTS terbaru..."
+  local url; url=$(latest_ubuntu_url) || die "tidak bisa menemukan rootfs Ubuntu"
+  say "Mengunduh $(basename "$url") ..."
+  local tgz="$TMPD/$(basename "$url")"
+  fetch "$url" "$tgz" || die "unduhan gagal"
+  # verifikasi SHA256 bila tersedia
+  local sums="$TMPD/SHA256SUMS.$$"
+  if fetch "$(dirname "$url")/SHA256SUMS" "$sums" 2>/dev/null; then
+    local want have; want=$(grep " \*\?$(basename "$url")\$" "$sums" | awk '{print $1}' | head -1)
+    have=$(sha256sum "$tgz" | awk '{print $1}')
+    if [ -n "$want" ] && [ "$want" != "$have" ]; then rm -f "$tgz" "$sums"; die "checksum tidak cocok — unduhan rusak"; fi
+    [ -n "$want" ] && ok "checksum SHA256 cocok"
+  fi
+  rm -f "$sums"
+  rm -rf "$ROOT"; mkdir -p "$ROOT"
+  say "Mengekstrak rootfs (beberapa menit)..."
+  env -u LD_PRELOAD LD_LIBRARY_PATH="$PRT/lib:${LD_LIBRARY_PATH:-}" PROOT_TMP_DIR="$TMPD" \
+    PROOT_LOADER="$PRT/libexec/proot/loader" \
+    "$(proot_bin)" --link2symlink -0 -r "$ROOT" /bin/true 2>/dev/null
+  env -u LD_PRELOAD tar --warning=no-unknown-keyword -xpf "$tgz" -C "$ROOT" --exclude='dev/*' 2>/dev/null \
+    || env -u LD_PRELOAD LD_LIBRARY_PATH="$PRT/lib:${LD_LIBRARY_PATH:-}" PROOT_TMP_DIR="$TMPD" PROOT_LOADER="$PRT/libexec/proot/loader" \
+       "$(proot_bin)" --link2symlink -0 tar -xpf "$tgz" -C "$ROOT" --exclude='dev/*' \
+    || die "ekstraksi gagal"
+  rm -f "$tgz"
+  mkdir -p "$ROOT/tmp" "$ROOT/root" "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/etc/apt/apt.conf.d"
+  chmod 1777 "$ROOT/tmp"
+  printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$ROOT/etc/resolv.conf"
+  printf '127.0.0.1 localhost\n::1 localhost\n' > "$ROOT/etc/hosts"
+  cat > "$ROOT/etc/apt/apt.conf.d/99acs" <<'APT'
+APT::Sandbox::User "root";
+Acquire::Retries "3";
+APT::Install-Recommends "false";
+Dpkg::Options { "--force-unsafe-io"; };
+APT
+  # sebagian skrip postinst memanggil perintah ini; di proot tidak ada gunanya
+  printf '#!/bin/sh\nexit 0\n' > "$ROOT/usr/sbin/policy-rc.d" 2>/dev/null && chmod +x "$ROOT/usr/sbin/policy-rc.d"
+  echo "ubuntu-$UARCH" > "$ACS/distro/.installed" 2>/dev/null
+  say "Menyiapkan paket dasar (ca-certificates, curl, git, xz)..."
+  cmd_run -- sh -c 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl git xz-utils unzip locales' \
+    || die "apt di dalam Ubuntu gagal. Coba: acs-distro run -- apt-get update"
+  ok "Ubuntu siap. Masuk dengan: acs-distro login"
+}
+
+# ---------------------------------------------------------------- jalankan
+make_fakes() {
+  local d="$ROOT/proc/.acs-fake"; mkdir -p "$d" 2>/dev/null || return 0
+  [ -r /proc/loadavg ] && cat /proc/loadavg >/dev/null 2>&1 || echo "0.12 0.07 0.02 2/165 765" > "$d/loadavg"
+  [ -r /proc/stat ] && cat /proc/stat >/dev/null 2>&1 || cat > "$d/stat" <<'STAT'
+cpu  1957 0 2877 93280 262 342 254 87 0 0
+cpu0 31 0 226 12027 82 10 4 9 0 0
+intr 0
+ctxt 0
+btime 0
+processes 1
+procs_running 1
+procs_blocked 0
+softirq 0 0 0 0 0 0 0 0 0 0 0
+STAT
+  [ -r /proc/uptime ] && cat /proc/uptime >/dev/null 2>&1 || echo "5400.00 5000.00" > "$d/uptime"
+  [ -r /proc/version ] && cat /proc/version >/dev/null 2>&1 || echo "Linux version 6.2.1-acs (proot) #1 SMP PREEMPT" > "$d/version"
+  [ -r /proc/vmstat ] && cat /proc/vmstat >/dev/null 2>&1 || echo "nr_free_pages 1" > "$d/vmstat"
+}
+
+cmd_run() {
+  [ "${1:-}" = "--" ] && shift
+  local cwd=""
+  if [ "${1:-}" = "--cwd" ]; then cwd="$2"; shift 2; [ "${1:-}" = "--" ] && shift; fi
+  [ -x "$ROOT/bin/bash" ] || die "Ubuntu belum terpasang. Jalankan: acs-distro install"
+  install_proot >/dev/null 2>&1
+  make_fakes
+  local b=(-b /dev -b /dev/urandom:/dev/random -b /proc -b /proc/self/fd:/dev/fd
+           -b /proc/self/fd/0:/dev/stdin -b /proc/self/fd/1:/dev/stdout -b /proc/self/fd/2:/dev/stderr
+           -b /sys -b "$ROOT/tmp:/dev/shm")
+  local f
+  for f in loadavg stat uptime version vmstat; do
+    [ -f "$ROOT/proc/.acs-fake/$f" ] && b+=(-b "$ROOT/proc/.acs-fake/$f:/proc/$f")
+  done
+  [ -d /storage ] && b+=(-b /storage)
+  [ -d /sdcard ]  && b+=(-b /sdcard)
+  b+=(-b "$HOME")                       # home aplikasi tampil di path yang sama (proyek, ~/.acs)
+  [ -d "$PREFIX/tmp" ] && b+=(-b "$PREFIX/tmp:/acs-tmp")
+  [ -d "$PREFIX/bin" ] && b+=(-b "$PREFIX:/acs-prefix")  # akses balik ke tool native (git, java)
+  [ -z "$cwd" ] && cwd="$PWD"
+  case "$cwd" in "$HOME"*|/storage/*|/sdcard/*) ;; *) cwd=/root ;; esac
+  local term="${TERM:-xterm-256color}"
+  local penv=(HOME=/root USER=root LOGNAME=root SHELL=/bin/bash LANG=C.UTF-8 TERM="$term"
+              COLORTERM=truecolor TMPDIR=/tmp DEBIAN_FRONTEND=noninteractive
+              ACS_HOME="$ACS" ACS_IN_DISTRO=1
+              PATH=/root/.local/bin:/root/.cargo/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games)
+  [ -n "${ANDROID_HOME:-}" ] && penv+=(ANDROID_HOME="$ANDROID_HOME")
+  [ -n "${JAVA_HOME:-}" ]    && penv+=(ANDROID_NATIVE_JAVA_HOME="$JAVA_HOME")
+  local args=("$@"); [ ${#args[@]} -eq 0 ] && args=(/bin/bash -l)
+  unset LD_PRELOAD
+  export LD_LIBRARY_PATH="$PRT/lib:${LD_LIBRARY_PATH:-}" PROOT_TMP_DIR="$TMPD" PROOT_LOADER="$PRT/libexec/proot/loader"
+  [ -x "$PRT/libexec/proot/loader32" ] && export PROOT_LOADER_32="$PRT/libexec/proot/loader32"
+  exec "$(proot_bin)" --kill-on-exit --link2symlink -0 -r "$ROOT" "${b[@]}" -w "$cwd" \
+       /usr/bin/env -i "${penv[@]}" "${args[@]}"
+}
+
+cmd_remove_quiet() { chmod -R u+rwX "$ROOT" 2>/dev/null; rm -rf "$ROOT" "$ACS/distro/.installed"; }
+
+cmd_status() {
+  if [ -x "$ROOT/bin/bash" ]; then
+    ok "Ubuntu terpasang: $(. "$ROOT/etc/os-release" 2>/dev/null; echo "${PRETTY_NAME:-?}")"
+    echo "   lokasi : $ROOT"; echo "   ukuran : $(du -sh "$ROOT" 2>/dev/null | cut -f1)"
+    proot_ready && echo "   proot  : $(proot_bin)"
+  else
+    echo "Ubuntu belum terpasang (jalankan: acs-distro install)"
+  fi
+}
+
+usage() { cat <<U
+acs-distro — Ubuntu LTS terbaru (proot) untuk runtime versi terbaru
+
+  acs-distro install [--force]   pasang proot + Ubuntu LTS terbaru
+  acs-distro login               masuk shell Ubuntu (root semu)
+  acs-distro run [--cwd D] -- CMD...   jalankan perintah di dalam Ubuntu
+  acs-distro apt ARGS...         apt-get di dalam Ubuntu (mis. apt install radare2)
+  acs-distro status              info instalasi
+  acs-distro remove              hapus Ubuntu
+U
+}
+
+case "${1:-help}" in
+  install)  shift; cmd_install "$@" ;;
+  login)    shift; cmd_run -- /bin/bash -l ;;
+  run)      shift; cmd_run "$@" ;;
+  apt)      shift; cmd_run -- apt-get "$@" ;;
+  status)   cmd_status ;;
+  remove)   cmd_remove_quiet; ok "dihapus" ;;
+  *)        usage ;;
+esac

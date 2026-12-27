@@ -92,7 +92,7 @@ class DoctorActivity : AppCompatActivity() {
   private fun themeColor(attr: Int, fallback: Int): Int =
       com.google.android.material.color.MaterialColors.getColor(this, attr, fallback)
 
-  private fun accent() = themeColor(android.R.attr.colorPrimary, Color.parseColor("#14B86B"))
+  private fun accent() = themeColor(android.R.attr.colorPrimary, Color.parseColor("#7C5CFF"))
 
   private fun ripple(): android.graphics.drawable.Drawable? {
     val tv = android.util.TypedValue()
@@ -247,7 +247,7 @@ class DoctorActivity : AppCompatActivity() {
       background =
           GradientDrawable(
                   GradientDrawable.Orientation.TL_BR,
-                  intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52"), Color.parseColor("#14B86B")),
+                  intArrayOf(Color.parseColor("#0B0F2E"), Color.parseColor("#3B33C8"), Color.parseColor("#7C5CFF")),
               )
               .apply { cornerRadius = dp(24).toFloat() }
       addView(

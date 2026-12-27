@@ -135,7 +135,7 @@ class LogcatActivity : AppCompatActivity() {
           gravity = Gravity.CENTER_VERTICAL
           setPadding(dp(16), dp(14), dp(16), dp(14))
           background =
-              GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B2B3A"), Color.parseColor("#0F7A52")))
+              GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#0B0F2E"), Color.parseColor("#3B33C8")))
                   .apply { cornerRadius = dp(22).toFloat() }
           addView(logo)
           addView(titles)

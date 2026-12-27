@@ -1,0 +1,211 @@
+#!@PREFIX@/bin/bash
+# acs-runtime — pasang runtime VERSI TERBARU (Node.js, Python, Go, Rust, Java, ...) dan
+# daftarkan sebagai perintah biasa (node, npm, npx, python3, pip, go, cargo, ...).
+#
+# Mengapa: repo apt aplikasi (acs-packages) adalah salinan beku; paket Termux resmi tidak
+# bisa dipakai langsung karena prefix berbeda (com.tom.rv2ide != com.termux). Solusinya:
+# runtime terbaru dijalankan di Ubuntu LTS terbaru (acs-distro) dan diakses lewat shim.
+set -u
+: "${PREFIX:=@PREFIX@}"
+: "${HOME:=@HOME@}"
+ACS="$HOME/.acs"; SHIMS="$ACS/shims"; TMPD="${TMPDIR:-$PREFIX/tmp}"
+DISTRO="$PREFIX/bin/acs-distro"
+mkdir -p "$SHIMS" "$TMPD"
+
+c_ok=$'\e[32m'; c_err=$'\e[31m'; c_inf=$'\e[36m'; c_warn=$'\e[33m'; c_off=$'\e[0m'
+say()  { printf '%s[acs-runtime]%s %s\n' "$c_inf" "$c_off" "$*"; }
+ok()   { printf '%s[ ok ]%s %s\n' "$c_ok" "$c_off" "$*"; }
+warn() { printf '%s[ ! ]%s %s\n' "$c_warn" "$c_off" "$*"; }
+die()  { printf '%s[gagal]%s %s\n' "$c_err" "$c_off" "$*" >&2; exit 1; }
+
+case "$(uname -m)" in
+  aarch64|arm64) NARCH=arm64; GARCH=arm64; RARCH=aarch64 ;;
+  armv7l|armv8l|arm) NARCH=armv7l; GARCH=armv6l; RARCH=armv7 ;;
+  x86_64) NARCH=x64; GARCH=amd64; RARCH=x86_64 ;;
+  *) die "arsitektur tidak didukung" ;;
+esac
+
+indistro() { "$DISTRO" run -- "$@"; }
+need_distro() { [ -x "$ACS/distro/ubuntu/bin/bash" ] || "$DISTRO" install || die "Ubuntu belum siap"; }
+
+mkshim() { # mkshim NAME [TARGET-CMD]
+  local n="$1" t="${2:-$1}"
+  cat > "$SHIMS/$n" <<SH
+#!$PREFIX/bin/bash
+exec "$DISTRO" run --cwd "\$PWD" -- $t "\$@"
+SH
+  chmod 755 "$SHIMS/$n"
+}
+
+native_ver() { # versi native (tanpa shim)
+  PATH="$(echo "$PATH" | tr ':' '\n' | grep -v "^$SHIMS\$" | paste -sd:)" "$@" 2>/dev/null | head -1
+}
+
+# ---------------------------------------------------------------- versi upstream
+node_index() { curl -fsSL --connect-timeout 15 https://nodejs.org/dist/index.json; }
+node_resolve() { # latest|lts|vX.Y.Z|X
+  local want="${1:-latest}" idx; idx=$(node_index) || return 1
+  case "$want" in
+    latest|current) printf '%s' "$idx" | grep -E '"version":"v[0-9]+\.[0-9]+\.[0-9]+"' | head -1 ;;
+    lts)            printf '%s' "$idx" | grep -E '"version":"v[0-9]+\.[0-9]+\.[0-9]+"' | grep -E '"lts":"[A-Za-z]' | head -1 ;;
+    v*)             printf '%s' "$idx" | grep -E "\"version\":\"$want\"" | head -1 ;;
+    *)              printf '%s' "$idx" | grep -E "\"version\":\"v$want\.[0-9]+\.[0-9]+\"" | head -1 ;;
+  esac | sed -n 's/.*"version":"\(v[0-9.]*\)".*/\1/p'
+}
+py_latest()  { curl -fsSL https://endoflife.date/api/python.json 2>/dev/null | tr '{' '\n' | sed -n 's/.*"latest":"\([0-9.]*\)".*/\1/p' | head -1; }
+go_latest()  { curl -fsSL 'https://go.dev/dl/?mode=json' 2>/dev/null | tr ',' '\n' | sed -n 's/.*"version": *"go\([0-9.]*\)".*/\1/p' | head -1; }
+
+# ---------------------------------------------------------------- pemasang
+install_node() {
+  local want="${1:-latest}" v
+  v=$(node_resolve "$want") || die "tidak bisa membaca indeks nodejs.org"
+  [ -n "$v" ] || die "versi Node '$want' tidak ditemukan"
+  need_distro
+  say "Memasang Node.js $v (resmi nodejs.org, linux-$NARCH) di Ubuntu..."
+  indistro sh -c "set -e; cd /tmp; rm -rf node-dl; mkdir node-dl; cd node-dl
+    curl -fL --retry 4 -o node.tar.xz https://nodejs.org/dist/$v/node-$v-linux-$NARCH.tar.xz
+    curl -fsSL -o SHASUMS256.txt https://nodejs.org/dist/$v/SHASUMS256.txt
+    grep ' node-$v-linux-$NARCH.tar.xz\$' SHASUMS256.txt | sed 's/node-.*/node.tar.xz/' | sha256sum -c -
+    rm -rf /opt/node-$v; mkdir -p /opt; tar -xJf node.tar.xz -C /opt; mv /opt/node-$v-linux-$NARCH /opt/node-$v
+    for b in node npm npx corepack; do ln -sf /opt/node-$v/bin/\$b /usr/local/bin/\$b; done
+    cd /; rm -rf /tmp/node-dl" || die "pemasangan Node gagal"
+  local b; for b in node npm npx corepack; do mkshim "$b"; done
+  indistro sh -c 'npm config set update-notifier false; npm config set fund false' >/dev/null 2>&1
+  ok "Node.js $(indistro node -v) · npm $(indistro npm -v) siap (node, npm, npx, corepack)"
+}
+
+install_python() {
+  local want="${1:-}"
+  need_distro
+  say "Memasang Python ${want:-terbaru} lewat uv (python-build-standalone)..."
+  indistro sh -c 'command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh' || die "gagal memasang uv"
+  indistro sh -c "export PATH=/root/.local/bin:\$PATH; uv python install ${want:+$want} && \
+    P=\$(uv python find ${want:+$want}) && ln -sf \"\$P\" /usr/local/bin/python3 && ln -sf \"\$P\" /usr/local/bin/python && \
+    printf '#!/bin/sh\nexec python3 -m pip \"\$@\"\n' > /usr/local/bin/pip && cp /usr/local/bin/pip /usr/local/bin/pip3 && chmod +x /usr/local/bin/pip /usr/local/bin/pip3 && \
+    python3 -m ensurepip --upgrade >/dev/null 2>&1; python3 -m pip install -q --upgrade pip --break-system-packages >/dev/null 2>&1; true" || die "pemasangan Python gagal"
+  local b; for b in python python3 pip pip3 uv uvx; do mkshim "$b"; done
+  ok "$(indistro python3 --version) siap (python, python3, pip, uv)"
+}
+
+install_go() {
+  local v; v=$(go_latest); [ -n "$v" ] || die "tidak bisa membaca versi Go terbaru"
+  need_distro; say "Memasang Go $v..."
+  indistro sh -c "set -e; cd /tmp; curl -fL --retry 4 -o go.tgz https://go.dev/dl/go$v.linux-$GARCH.tar.gz; rm -rf /usr/local/go; tar -C /usr/local -xzf go.tgz; rm go.tgz" || die "pemasangan Go gagal"
+  local b; for b in go gofmt; do mkshim "$b" "/usr/local/go/bin/$b"; done
+  ok "$(indistro /usr/local/go/bin/go version)"
+}
+
+install_rust() {
+  need_distro; say "Memasang Rust (rustup, stable terbaru)..."
+  indistro sh -c 'apt-get install -y build-essential >/dev/null 2>&1; curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal' || die "rustup gagal"
+  local b; for b in rustc cargo rustup; do mkshim "$b" "/root/.cargo/bin/$b"; done
+  ok "$(indistro /root/.cargo/bin/rustc --version)"
+}
+
+install_apt() { # install_apt PKG...
+  need_distro
+  say "apt install $* (Ubuntu terbaru)..."
+  indistro sh -c "apt-get update -qq && apt-get install -y $*" || die "apt gagal"
+  local p f n
+  for p in "$@"; do
+    for f in $(indistro sh -c "dpkg -L $p 2>/dev/null | grep -E '^/usr/(local/)?(s?bin|games)/[^/]+\$'"); do
+      n=$(basename "$f")
+      [ -e "$PREFIX/bin/$n" ] && continue
+      mkshim "$n" "$f"
+    done
+  done
+  ok "terpasang. Perintahnya sekarang bisa dipanggil langsung dari terminal."
+}
+
+install_java() {
+  need_distro; say "Memasang OpenJDK terbaru dari Ubuntu..."
+  local pkg; pkg=$(indistro sh -c "apt-get update -qq; apt-cache search --names-only '^openjdk-[0-9]+-jdk-headless\$' | awk '{print \$1}' | sort -t- -k2 -n | tail -1")
+  [ -n "$pkg" ] || pkg=default-jdk-headless
+  install_apt "$pkg"
+}
+
+# ---------------------------------------------------------------- perintah
+cmd_check() {
+  local quiet="${1:-}"
+  echo "Runtime                Terpasang(native)     Terpasang(terbaru)    Upstream terbaru"
+  echo "---------------------------------------------------------------------------------"
+  local nn nl nu pn pl pu gl gu
+  nn=$(native_ver node -v); nl=$([ -x "$SHIMS/node" ] && indistro node -v 2>/dev/null | head -1); nu=$(node_resolve latest)
+  printf '%-22s %-21s %-21s %s\n' "Node.js" "${nn:--}" "${nl:--}" "${nu:-?}"
+  pn=$(native_ver python3 --version | awk '{print $2}'); pl=$([ -x "$SHIMS/python3" ] && indistro python3 --version 2>/dev/null | awk '{print $2}'); pu=$(py_latest)
+  printf '%-22s %-21s %-21s %s\n' "Python" "${pn:--}" "${pl:--}" "${pu:-?}"
+  gl=$([ -x "$SHIMS/go" ] && indistro /usr/local/go/bin/go version 2>/dev/null | awk '{print $3}' | sed 's/go//'); gu=$(go_latest)
+  printf '%-22s %-21s %-21s %s\n' "Go" "$(native_ver go version | awk '{print $3}' | sed 's/go//')" "${gl:--}" "${gu:-?}"
+  if [ -n "$nu" ] && [ -n "$nn" ] && [ "$nn" != "$nu" ] && [ -z "$nl" ]; then
+    echo; warn "Node native ($nn) lebih lama dari rilis terbaru ($nu). Perbarui: acs-runtime install node"
+  fi
+  [ "$quiet" = "--quiet" ] || echo
+}
+
+cmd_hint() { # dipanggil oleh wrapper pkg setelah install
+  case "${1:-}" in
+    nodejs|nodejs-lts|npm) [ -x "$SHIMS/node" ] && return 0
+       local nn nu; nn=$(native_ver node -v); nu=$(node_resolve latest)
+       echo; warn "Node.js di repo aplikasi: ${nn:-?} · versi resmi terbaru: ${nu:-?}"; return 2 ;;
+    python|python3) [ -x "$SHIMS/python3" ] && return 0
+       echo; warn "Python di repo aplikasi: $(native_ver python3 --version | awk '{print $2}') · terbaru: $(py_latest)"; return 2 ;;
+    golang|go) return 2 ;;
+    rust|rustc|cargo) return 2 ;;
+    *) return 0 ;;
+  esac
+}
+
+cmd_use() {
+  case "${1:-}" in
+    latest) echo latest > "$ACS/mode"; ok "memakai runtime terbaru (shim aktif). Buka sesi terminal baru atau: source \$PREFIX/etc/profile.d/acs-kit.sh" ;;
+    native) echo native > "$ACS/mode"; ok "memakai paket native repo apt (shim dinonaktifkan)" ;;
+    *) echo "mode sekarang: $(cat "$ACS/mode" 2>/dev/null || echo latest)"; echo "pakai: acs-runtime use latest|native" ;;
+  esac
+}
+
+cmd_list() { ls "$SHIMS" 2>/dev/null | tr '\n' ' '; echo; }
+
+cmd_upgrade() {
+  [ -x "$ACS/distro/ubuntu/bin/bash" ] || { say "tidak ada runtime terbaru yang terpasang"; return 0; }
+  [ -x "$SHIMS/node" ]    && install_node latest
+  [ -x "$SHIMS/python3" ] && install_python
+  [ -x "$SHIMS/go" ]      && install_go
+  indistro sh -c 'apt-get update -qq && apt-get upgrade -y -qq' >/dev/null 2>&1
+  ok "semua runtime sudah versi terbaru"
+}
+
+usage() { cat <<U
+acs-runtime — runtime versi TERBARU, bekerja seperti paket biasa
+
+  acs-runtime install node [latest|lts|<versi>]
+  acs-runtime install python [<versi>]
+  acs-runtime install go | rust | java
+  acs-runtime install all                  node + python + go
+  acs-runtime apt <paket...>               paket apa pun dari Ubuntu terbaru (radare2, ffmpeg, php, ruby, ...)
+  acs-runtime check                        bandingkan versi native vs terbaru vs upstream
+  acs-runtime upgrade                      perbarui semua runtime terbaru
+  acs-runtime use latest|native            pilih runtime yang dipakai saat mengetik node/python
+  acs-runtime list                         daftar perintah shim
+U
+}
+
+case "${1:-help}" in
+  install)
+    shift; what="${1:-}"; [ $# -gt 0 ] && shift
+    case "$what" in
+      node|nodejs) install_node "${1:-latest}" ;;
+      python|python3) install_python "${1:-}" ;;
+      go|golang) install_go ;;
+      rust) install_rust ;;
+      java|jdk) install_java ;;
+      all) install_node latest; install_python; install_go ;;
+      *) usage; exit 1 ;;
+    esac; echo latest > "$ACS/mode" ;;
+  apt)      shift; install_apt "$@" ;;
+  check)    shift; cmd_check "${1:-}" ;;
+  hint)     shift; cmd_hint "${1:-}" ;;
+  upgrade)  cmd_upgrade ;;
+  use)      shift; cmd_use "${1:-}" ;;
+  list)     cmd_list ;;
+  *)        usage ;;
+esac

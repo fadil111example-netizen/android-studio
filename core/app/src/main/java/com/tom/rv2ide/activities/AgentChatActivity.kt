@@ -130,11 +130,19 @@ class AgentChatActivity : AppCompatActivity() {
     setupComposer()
     setupChips()
 
-    val root = resolveProjectRoot()
+    // Sesi AI MANDIRI: tidak lagi otomatis mengikuti proyek yang terbuka di editor.
+    //  - ada id sesi        -> lanjutkan sesi itu
+    //  - ada root eksplisit -> sesi untuk folder itu (dibuka dari menu proyek)
+    //  - selain itu         -> lanjutkan sesi aktif / terbaru, atau buat sesi kosong baru
     val id = intent.getStringExtra(EXTRA_SESSION_ID)
+    val explicitRoot =
+        intent.getStringExtra(EXTRA_PROJECT_ROOT)?.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
     val s =
         (if (id != null) AgentRuntime.loadSession(this, id) else null)
-            ?: AgentRuntime.openSession(this, root)
+            ?: (if (explicitRoot != null) AgentRuntime.openSession(this, explicitRoot) else null)
+            ?: AgentRuntime.current.value
+            ?: AgentRuntime.sessions(this).firstOrNull()?.let { AgentRuntime.loadSession(this, it.id) }
+            ?: AgentRuntime.newSession(this, null)
     session = s
     refreshChips()
     rebuildRows(scrollToEnd = true)
@@ -204,6 +212,7 @@ class AgentChatActivity : AppCompatActivity() {
     findViewById<View>(R.id.settingsButton).setOnClickListener { openSettings() }
     findViewById<View>(R.id.newChatButton).setOnClickListener { startNewSession() }
     findViewById<View>(R.id.sessionButton).setOnClickListener { showSessions() }
+    subtitle.setOnClickListener { changeWorkspace() }
   }
 
   private fun setupList() {
@@ -377,24 +386,83 @@ class AgentChatActivity : AppCompatActivity() {
     return first ?: projects ?: filesDir
   }
 
+  /** Dialog sesi baru: ruang kerja kosong mandiri, folder proyek, atau path bebas. */
   private fun startNewSession() {
-    val root = resolveProjectRoot()
-    val s = AgentRuntime.openSession(this, root)
-    // openSession mengembalikan sesi lama untuk root yang sama; paksa sesi baru.
-    val fresh =
-        AgentSession(
-            id = AgentSessionStore.newId(),
-            title = "Sesi ${root.name}",
-            projectRoot = root.absolutePath,
-            providerId = s.providerId,
-            model = s.model,
-        )
+    chooseWorkspace(getString(R.string.ai_chat_new_session_title)) { ws -> createSession(ws) }
+  }
+
+  private fun createSession(workspace: File?) {
+    val fresh = AgentRuntime.newSession(this, workspace)
     session = fresh
     liveText.clear()
     liveReasoning.clear()
     rebuildRows(scrollToEnd = true)
     updateEmptyState()
     updateHeader()
+  }
+
+  /** Ganti folder kerja sesi yang sedang dibuka ("buka folder/proyek untuk dianalisis AI"). */
+  private fun changeWorkspace() {
+    val cur = session ?: return
+    chooseWorkspace(getString(R.string.ai_chat_workspace_title)) { ws ->
+      val target = ws ?: File(Environment.HOME, "ai-workspaces/${cur.id}").apply { mkdirs() }
+      AgentRuntime.setWorkspace(this, cur, target)
+      updateHeader()
+      toast(target.absolutePath)
+    }
+  }
+
+  private fun chooseWorkspace(title: String, onPicked: (File?) -> Unit) {
+    val perms = com.tom.rv2ide.artificial.permissions.AIPermissionManager(this)
+    val projects =
+        (Environment.PROJECTS_DIR?.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
+                ?.sortedBy { it.name.lowercase() }
+                ?: emptyList())
+    val labels = ArrayList<String>()
+    labels.add(getString(R.string.ai_chat_ws_empty))
+    labels.add(getString(R.string.ai_chat_ws_path))
+    labels.add(getString(R.string.ai_chat_ws_sdcard))
+    projects.forEach { labels.add("\uD83D\uDCE6 " + it.name) }
+
+    val autoLabel =
+        getString(if (perms.isAutoApproveAll()) R.string.ai_chat_auto_on else R.string.ai_chat_auto_off)
+    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        .setTitle(title)
+        .setItems(labels.toTypedArray()) { _, which ->
+          when (which) {
+            0 -> onPicked(null)
+            1 -> askForPath(onPicked)
+            2 -> onPicked(File("/storage/emulated/0").takeIf { it.isDirectory } ?: Environment.PROJECTS_DIR)
+            else -> onPicked(projects[which - 3])
+          }
+        }
+        .setNeutralButton(autoLabel) { _, _ ->
+          // Auto izinkan semua: agen boleh membaca/menulis/menjalankan tanpa bertanya.
+          perms.setAutoApproveAll(!perms.isAutoApproveAll())
+          chooseWorkspace(title, onPicked)
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
+  }
+
+  private fun askForPath(onPicked: (File?) -> Unit) {
+    val field = EditText(this)
+    field.hint = "/storage/emulated/0/StudioProjek/NamaProyek"
+    field.setSingleLine(true)
+    field.setText(Environment.PROJECTS_DIR?.absolutePath.orEmpty())
+    val pad = (20 * resources.displayMetrics.density).toInt()
+    val box = android.widget.FrameLayout(this)
+    box.setPadding(pad, pad / 2, pad, 0)
+    box.addView(field)
+    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.ai_chat_ws_path)
+        .setView(box)
+        .setPositiveButton(android.R.string.ok) { _, _ ->
+          val f = File(field.text.toString().trim())
+          if (f.isDirectory) onPicked(f) else toast(getString(R.string.ai_chat_ws_invalid))
+        }
+        .setNegativeButton(android.R.string.cancel, null)
+        .show()
   }
 
   private fun showSessions() {
@@ -707,9 +775,11 @@ class AgentChatActivity : AppCompatActivity() {
     val s = session ?: return
     title.text = s.title
     val readiness = AgentConfigCheck.check(this)
+    val wsName = File(s.projectRoot).name
     subtitle.text =
-        if (readiness.ready) "${readiness.providerName} · ${readiness.model}"
-        else getString(R.string.ai_chat_no_provider)
+        "\uD83D\uDCC1 $wsName · " +
+            (if (readiness.ready) "${readiness.providerName} · ${readiness.model}"
+            else getString(R.string.ai_chat_no_provider))
   }
 
   private fun refreshChips() {

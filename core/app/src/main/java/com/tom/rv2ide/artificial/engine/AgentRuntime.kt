@@ -177,6 +177,38 @@ object AgentRuntime {
     return s
   }
 
+  /**
+   * Buat sesi BARU yang benar-benar mandiri (tidak mengikuti sesi/proyek sebelumnya).
+   *
+   * [workspace] = folder kerja pilihan pengguna; bila null dibuatkan ruang kerja kosong khusus
+   * sesi ini di `~/ai-workspaces/<id>`. Sesi lama tidak disentuh.
+   */
+  fun newSession(ctx: Context, workspace: File?, title: String? = null): AgentSession {
+    val id = AgentSessionStore.newId()
+    val root =
+        workspace?.takeIf { it.isDirectory }
+            ?: File(com.tom.rv2ide.utils.Environment.HOME, "ai-workspaces/$id").apply { mkdirs() }
+    val cfg = readConfig(ctx)
+    val s =
+        AgentSession(
+            id = id,
+            title = title ?: "Sesi ${root.name}",
+            projectRoot = root.absolutePath,
+            providerId = cfg?.providerId.orEmpty(),
+            model = cfg?.model.orEmpty(),
+        )
+    AgentSessionStore.save(ctx, s)
+    _current.value = s
+    return s
+  }
+
+  /** Pindahkan sesi yang ada ke folder kerja lain (mis. "buka folder/proyek untuk dianalisis"). */
+  fun setWorkspace(ctx: Context, session: AgentSession, workspace: File) {
+    session.projectRoot = workspace.absolutePath
+    AgentSessionStore.save(ctx, session)
+    _current.value = session
+  }
+
   fun loadSession(ctx: Context, id: String): AgentSession? {
     val s = AgentSessionStore.load(ctx, id) ?: return null
     _current.value = s
@@ -268,14 +300,22 @@ object AgentRuntime {
     }
 
     val perms = com.tom.rv2ide.artificial.permissions.AIPermissionManager(ctx)
+    // Sesi mandiri: izin file mengikuti ruang kerja sesi ini, bukan proyek yang terbuka di editor.
+    com.tom.rv2ide.artificial.permissions.AIPermissionManager.sessionWorkspace = root.absolutePath
     val executor =
         ToolExecutor(root, perms, { path, summary ->
           scope.launch { _events.emit(AgentEvent.FileChanged(path, summary)) }
         }) { name, args ->
           // Server MCP milik pengguna tetap diprioritaskan; REA dipakai bila tidak ada yang cocok.
-          val fromUser = runCatching { McpClient.route(name, args) }.getOrNull()
-          if (fromUser != null && !fromUser.startsWith("ERROR: server MCP")) fromUser
-          else ReaBridge.route(name, args, root)
+          val fromPlugin =
+              runCatching { PluginManager.route(name, args, root, perms.isShellAllowed()) }.getOrNull()
+          if (fromPlugin != null) {
+            fromPlugin
+          } else {
+            val fromUser = runCatching { McpClient.route(name, args) }.getOrNull()
+            if (fromUser != null && !fromUser.startsWith("ERROR: server MCP")) fromUser
+            else ReaBridge.route(name, args, root)
+          }
         }
 
     val tools = ToolSpecs.all()
@@ -288,11 +328,17 @@ object AgentRuntime {
     }
     // Tool REA (reverse engineering) ditambahkan di atas MCP pengguna, tidak menimpanya.
     runCatching {
-      val rea = ReaBridge.toolSpecs()
+      val rea = ReaBridge.toolSpecs(root)
       for (i in 0 until rea.length()) tools.put(rea.getJSONObject(i))
     }
+    // Tool + server MCP + skill dari plugin yang terpasang.
+    runCatching {
+      val plug = PluginManager.toolSpecs(root)
+      for (i in 0 until plug.length()) tools.put(plug.getJSONObject(i))
+    }
     val system =
-        AgentPrompt.system(root, perms.isAutoApproveAll(), perms.isShellAllowed())
+        AgentPrompt.system(root, perms.isAutoApproveAll(), perms.isShellAllowed()) +
+            runCatching { PluginManager.promptExtra(root) }.getOrDefault("")
 
     // Riwayat untuk model: hanya teks pengguna & jawaban akhir, plus ringkasan tool yang dipakai.
     val history = ArrayList<ChatMessage>()

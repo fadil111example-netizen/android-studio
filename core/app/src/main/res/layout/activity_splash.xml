@@ -87,7 +87,7 @@
       android:layout_width="128dp"
       android:layout_height="3dp"
       android:layout_marginTop="24dp"
-      android:background="#1F14B86B">
+      android:background="#1F7C5CFF">
 
       <View
         android:id="@+id/splashBar"
@@ -110,7 +110,7 @@
       android:paddingEnd="14dp"
       android:paddingBottom="6dp"
       android:text="@string/splash_badge"
-      android:textColor="#FF0F7A52"
+      android:textColor="#FF3B33C8"
       android:textSize="10.5sp" />
   </LinearLayout>
 
