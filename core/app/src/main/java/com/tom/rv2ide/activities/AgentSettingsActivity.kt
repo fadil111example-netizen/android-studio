@@ -45,6 +45,7 @@ import com.tom.rv2ide.artificial.engine.McpClient
 import com.tom.rv2ide.artificial.engine.McpServer
 import com.tom.rv2ide.artificial.engine.McpStore
 import com.tom.rv2ide.artificial.engine.ReaBridge
+import com.tom.rv2ide.artificial.engine.ReaInstaller
 import com.tom.rv2ide.artificial.engine.ReasoningEffort
 import com.tom.rv2ide.artificial.permissions.AIPermissionManager
 import com.tom.rv2ide.preferences.internal.prefManager
@@ -723,7 +724,76 @@ class AgentSettingsActivity : AppCompatActivity() {
   private fun setupRea() {
     findViewById<View>(R.id.reaTestButton).setOnClickListener { testRea() }
     val status = findViewById<android.widget.TextView>(R.id.reaStatus)
-    status.text = getString(R.string.ai_rea_installed)
+    val sw = findViewById<MaterialSwitch>(R.id.reaSwitch)
+    val install = findViewById<com.google.android.material.button.MaterialButton>(R.id.reaInstallButton)
+    val uninstall = findViewById<View>(R.id.reaUninstallButton)
+    val bar = findViewById<android.widget.ProgressBar>(R.id.reaProgress)
+    val log = findViewById<android.widget.TextView>(R.id.reaLog)
+
+    fun refresh() {
+      val installed = ReaInstaller.isInstalled()
+      sw.setOnCheckedChangeListener(null)
+      sw.isChecked = ReaInstaller.isEnabled()
+      sw.isEnabled = installed && !reaBusy
+      sw.setOnCheckedChangeListener { _, on ->
+        ReaInstaller.setEnabled(on)
+        status.text = getString(if (on) R.string.ai_rea_on else R.string.ai_rea_off)
+      }
+      install.text = getString(if (installed) R.string.ai_rea_reinstall else R.string.ai_rea_install)
+      install.isEnabled = !reaBusy
+      uninstall.visibility = if (installed) View.VISIBLE else View.GONE
+      uninstall.isEnabled = !reaBusy
+      if (!reaBusy) {
+        status.setTextColor(getColor(if (ReaInstaller.isEnabled()) R.color.ai_ok else R.color.ai_accent))
+        status.text =
+            getString(
+                when {
+                  !installed -> R.string.ai_rea_not_installed
+                  ReaInstaller.isEnabled() -> R.string.ai_rea_on
+                  else -> R.string.ai_rea_off
+                }
+            )
+      }
+    }
+
+    fun launchJob(doInstall: Boolean) {
+      if (reaBusy) return
+      reaBusy = true
+      bar.progress = 0
+      bar.visibility = View.VISIBLE
+      log.text = ""
+      log.visibility = View.VISIBLE
+      refresh()
+      lifecycleScope.launch {
+        val code =
+            withContext(Dispatchers.IO) {
+              runCatching {
+                    val cb: (Int?, String) -> Unit = { pct, line ->
+                      runOnUiThread {
+                        if (pct != null) {
+                          bar.progress = pct
+                          status.text = line
+                        }
+                        log.append((if (pct != null) "▶ " else "") + line + "\n")
+                        if (log.length() > 6000) log.text = log.text.takeLast(4000)
+                      }
+                    }
+                    if (doInstall) ReaInstaller.install(cb) else ReaInstaller.uninstall(cb)
+                  }
+                  .getOrElse { -1 }
+            }
+        reaBusy = false
+        if (isFinishing || isDestroyed) return@launch
+        if (doInstall && code == 0) ReaInstaller.setEnabled(true)
+        bar.progress = if (code == 0) 100 else bar.progress
+        refresh()
+        log.append((if (code == 0) getString(R.string.ai_rea_done) else getString(R.string.ai_rea_failed, code)) + "\n")
+      }
+    }
+
+    install.setOnClickListener { launchJob(true) }
+    uninstall.setOnClickListener { launchJob(false) }
+    refresh()
   }
 
   /** Uji cepat: berapa tool REA yang siap (lokal selalu, MCP bila Node tersedia). */

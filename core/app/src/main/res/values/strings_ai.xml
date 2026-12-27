@@ -214,6 +214,15 @@
   <string name="ai_rea_installed">REA siap (MCP + skill)</string>
   <string name="ai_settings_rea_section">Reverse engineering (REA)</string>
   <string name="ai_settings_rea_test">Uji REA</string>
+  <string name="ai_rea_switch">REA aktif untuk agen</string>
+  <string name="ai_rea_install">Install REA</string>
+  <string name="ai_rea_reinstall">Install ulang / perbarui</string>
+  <string name="ai_rea_uninstall">Uninstall</string>
+  <string name="ai_rea_not_installed">REA belum dipasang. Tekan Install REA (sekali klik).</string>
+  <string name="ai_rea_on">REA terpasang dan AKTIF. Agen hanya memanggil tool yang dibutuhkan.</string>
+  <string name="ai_rea_off">REA terpasang tetapi NONAKTIF. Agen tidak melihat tool REA.</string>
+  <string name="ai_rea_done">Selesai.</string>
+  <string name="ai_rea_failed">Gagal (kode %1$d). Lihat log di atas, lalu coba lagi.</string>
   <string name="ai_rea_testing">Menguji REA…</string>
   <string name="ai_rea_ok">REA aktif · %1$d tool siap dipakai</string>
   <string name="ai_rea_local_only">REA lokal aktif · %1$d tool (Node/npx belum ada, tool MCP REA lengkap butuh Node.js)</string>

@@ -1,0 +1,10 @@
+{
+  "id": "rea-bridge",
+  "name": "REA (Reverse Engineer Anything)",
+  "version": "2.1.0",
+  "description": "REA + Nexus Bridge: bedah binary native, APK/DEX, JS, .NET. Pasang satu klik dari Pengaturan AI Agent.",
+  "prompt": "REA tersedia lewat dua tool: mcp__rea__find (cari tool REA yang relevan dengan kata kunci) lalu mcp__rea__call (jalankan tool itu dengan name dan arguments). Mulai dengan local_scan/local_analyze untuk APK/ZIP; untuk binary native pakai find 'strings', 'procedures', 'segments' lalu call. Hanya panggil tool yang dibutuhkan.",
+  "tools": [],
+  "mcpServers": [],
+  "skills": [ { "name": "analisis-rea", "steps": "1) local_scan 2) local_analyze 3) mcp__rea__find lalu mcp__rea__call 4) jelaskan dengan bukti" } ]
+}

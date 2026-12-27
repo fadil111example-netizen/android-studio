@@ -80,11 +80,14 @@ object McpStdioBridge {
   /** Server stdio bawaan aplikasi. REA ditambahkan di sini agar tidak mengubah MCP pengguna. */
   fun builtin(): List<StdioServer> =
       listOf(
-          StdioServer(
-              id = "rea",
-              command = "npx",
-              args = listOf("-y", "rea-agents@latest", "mcp"),
-          )
+          if (ReaInstaller.reaBinary() != null)
+              StdioServer(id = "rea", command = "rea", args = listOf("mcp"))
+          else
+              StdioServer(
+                  id = "rea",
+                  command = "npx",
+                  args = listOf("-y", "rea-agents@latest", "mcp"),
+              )
       ) + PluginManager.mcpServers()
 
   fun find(id: String): StdioServer? = builtin().firstOrNull { it.id == id }

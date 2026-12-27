@@ -456,6 +456,57 @@
             android:textAppearance="@style/TextAppearance.Material3.BodySmall"
             android:textColor="@color/ai_accent" />
 
+          <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/reaSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ai_rea_switch" />
+
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+              android:id="@+id/reaInstallButton"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:text="@string/ai_rea_install" />
+
+            <com.google.android.material.button.MaterialButton
+              android:id="@+id/reaUninstallButton"
+              style="@style/Widget.Material3.Button.OutlinedButton"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="8dp"
+              android:layout_weight="1"
+              android:text="@string/ai_rea_uninstall"
+              android:visibility="gone" />
+          </LinearLayout>
+
+          <ProgressBar
+            android:id="@+id/reaProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:visibility="gone" />
+
+          <TextView
+            android:id="@+id/reaLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
+            android:maxLines="12"
+            android:textSize="11sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
           <com.google.android.material.button.MaterialButton
             android:id="@+id/reaTestButton"
             style="@style/Widget.Material3.Button.TonalButton"

@@ -111,10 +111,50 @@ object ReaBridge {
     return out
   }
 
+  private fun str(desc: String) = JSONObject().put("type", "string").put("description", desc)
+
+  /** Perantara mode ringkas: model mencari lalu memanggil tool REA, tidak membaca ratusan sekaligus. */
+  private val metaTools: List<McpTool> =
+      listOf(
+          McpTool(
+              "find",
+              "Cari tool REA yang relevan (nama, deskripsi, skema argumen) dengan kata kunci, mis. " +
+                  "'strings', 'procedures', 'decompile', 'segments'. Lalu jalankan lewat mcp__rea__call.",
+              JSONObject()
+                  .put("type", "object")
+                  .put("properties", JSONObject().put("query", str("Kata kunci pencarian tool")))
+                  .put("required", JSONArray().put("query"))
+                  .toString(),
+              "rea",
+          ),
+          McpTool(
+              "call",
+              "Jalankan satu tool REA dengan nama persis dari mcp__rea__find dan arguments sesuai skemanya.",
+              JSONObject()
+                  .put("type", "object")
+                  .put(
+                      "properties",
+                      JSONObject()
+                          .put("name", str("Nama tool REA persis"))
+                          .put("arguments", JSONObject().put("type", "object").put("description", "Argumen tool")),
+                  )
+                  .put("required", JSONArray().put("name"))
+                  .toString(),
+              "rea",
+          ),
+      )
+
+  /** Nonaktif -> kosong; terpasang + ringkas -> lokal + find/call; selain itu -> semua tool. */
+  private fun specTools(workDir: File?): List<McpTool> {
+    if (ReaInstaller.isDisabled()) return emptyList()
+    if (ReaInstaller.isEnabled() && ReaInstaller.isCompact()) return localTools + metaTools
+    return tools(workDir)
+  }
+
   /** Spesifikasi tool untuk model. Tidak pernah melempar; kalau gagal, hanya tool lokal. */
   fun toolSpecs(workDir: File? = null): JSONArray {
     val arr = JSONArray()
-    tools(workDir).forEach { t ->
+    specTools(workDir).forEach { t ->
       val params = runCatching { JSONObject(t.inputSchema) }.getOrElse { JSONObject().put("type", "object") }
       arr.put(
           JSONObject()
@@ -167,11 +207,55 @@ object ReaBridge {
     if (!qualifiedName.startsWith("mcp__rea__")) {
       return "ERROR: server MCP tidak ditemukan untuk tool ini."
     }
+    if (ReaInstaller.isDisabled()) {
+      return "ERROR: REA sedang dinonaktifkan. Aktifkan di Pengaturan AI Agent > Reverse engineering (REA)."
+    }
     val name = qualifiedName.removePrefix("mcp__rea__")
     return when (name) {
       "local_analyze" -> localAnalyze(args, root)
       "local_scan" -> localScan(args, root)
+      "find" -> findTools(args.optString("query"), root)
+      "call" -> callTool(args, root)
       else -> routeRemote(name, args, root)
+    }
+  }
+
+  private fun findTools(query: String, root: File?): String {
+    val all = remoteTools(root)
+    if (all.isEmpty()) return "Tool REA lengkap belum tersedia. " + hint()
+    val words = query.lowercase().split(Regex("[^a-z0-9_]+")).filter { it.length >= 2 }
+    val ranked =
+        all.map { t ->
+              val hay = (t.name + " " + t.description).lowercase()
+              t to words.count { hay.contains(it) }
+            }
+            .filter { words.isEmpty() || it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(10)
+    if (ranked.isEmpty()) return "Tidak ada tool cocok untuk '$query'. Coba kata kunci lain (total ${all.size} tool)."
+    val sb = StringBuilder("TOOL REA COCOK (${ranked.size} dari ${all.size}); jalankan dengan mcp__rea__call:\n")
+    ranked.forEach { (t, _) ->
+      sb.appendLine("- ${t.name}: ${t.description.replace('\n', ' ').take(160)}")
+      sb.appendLine("  skema: ${t.inputSchema.take(700)}")
+    }
+    return sb.toString()
+  }
+
+  private fun callTool(args: JSONObject, root: File?): String {
+    val name = args.optString("name").removePrefix("mcp__rea__")
+    if (name.isBlank()) return "ERROR: argumen 'name' wajib diisi (lihat mcp__rea__find)."
+    if (name == "find" || name == "call") return "ERROR: 'call' hanya untuk tool REA, bukan find/call."
+    val raw = args.opt("arguments")
+    val inner =
+        when (raw) {
+          is JSONObject -> raw
+          is String -> runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
+          else -> JSONObject()
+        }
+    return when (name) {
+      "local_analyze" -> localAnalyze(inner, root)
+      "local_scan" -> localScan(inner, root)
+      else -> routeRemote(name, inner, root)
     }
   }
 
