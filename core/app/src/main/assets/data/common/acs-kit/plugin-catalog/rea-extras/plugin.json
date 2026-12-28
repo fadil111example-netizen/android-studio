@@ -1,0 +1,3 @@
+{ "id": "rea-extras", "name": "REA Alat Tambahan", "version": "1.0.0",
+  "description": "rizin, gdb, binutils, apktool, adb, wabt, tshark, binwalk, pwntools. Pasang setelah REA terpasang.",
+  "tools": [], "mcpServers": [], "skills": [] }

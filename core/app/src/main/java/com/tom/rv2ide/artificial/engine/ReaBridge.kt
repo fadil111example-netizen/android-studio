@@ -240,12 +240,12 @@ object ReaBridge {
             }
             .filter { words.isEmpty() || it.second > 0 }
             .sortedByDescending { it.second }
-            .take(10)
+            .take(6)
     if (ranked.isEmpty()) return "Tidak ada tool cocok untuk '$query'. Coba kata kunci lain (total ${all.size} tool)."
     val sb = StringBuilder("TOOL REA COCOK (${ranked.size} dari ${all.size}); jalankan dengan mcp__rea__call:\n")
     ranked.forEach { (t, _) ->
       sb.appendLine("- ${t.name}: ${t.description.replace('\n', ' ').take(160)}")
-      sb.appendLine("  skema: ${t.inputSchema.take(700)}")
+      sb.appendLine("  skema: ${t.inputSchema.take(450)}")
     }
     return sb.toString()
   }

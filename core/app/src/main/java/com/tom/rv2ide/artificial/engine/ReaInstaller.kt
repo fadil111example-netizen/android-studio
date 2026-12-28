@@ -107,4 +107,15 @@ object ReaInstaller {
       ReaBridge.invalidate()
     }
   }
+
+  fun installExtras(onLine: (Int?, String) -> Unit): Int = run("acs-plugin install rea-extras", onLine)
+
+  /** Diagnosa lengkap REA/Ghidra/JADX dari Nexus Bridge (dijalankan setelah bridge hidup). */
+  fun doctor(onLine: (Int?, String) -> Unit): Int {
+    if (!ensureBridge(120)) {
+      onLine(null, "Bridge tidak mau menyala. Log: ${bridgeLog().absolutePath}")
+      return 1
+    }
+    return run("acs-distro run -- bash /root/nexus-bridge/nexus-bridge.sh doctor", onLine)
+  }
 }

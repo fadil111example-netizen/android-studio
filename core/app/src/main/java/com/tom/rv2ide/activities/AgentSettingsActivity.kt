@@ -763,7 +763,7 @@ class AgentSettingsActivity : AppCompatActivity() {
       }
     }
 
-    fun launchJob(doInstall: Boolean) {
+    fun launchJob(mode: Int) {
       if (reaBusy) return
       reaBusy = true
       bar.progress = 0
@@ -785,21 +785,41 @@ class AgentSettingsActivity : AppCompatActivity() {
                         pushLog((if (pct != null) "▶ " else "") + line)
                       }
                     }
-                    if (doInstall) ReaInstaller.install(cb) else ReaInstaller.uninstall(cb)
+                    when (mode) {
+                      1 -> ReaInstaller.install(cb)
+                      2 -> ReaInstaller.installExtras(cb)
+                      else -> ReaInstaller.uninstall(cb)
+                    }
                   }
                   .getOrElse { -1 }
             }
         reaBusy = false
         if (isFinishing || isDestroyed) return@launch
-        if (doInstall && code == 0) ReaInstaller.setEnabled(true)
+        if (mode == 1 && code == 0) ReaInstaller.setEnabled(true)
         bar.progress = if (code == 0) 100 else bar.progress
         refresh()
         pushLog(if (code == 0) getString(R.string.ai_rea_done) else getString(R.string.ai_rea_failed, code))
       }
     }
 
-    install.setOnClickListener { launchJob(true) }
-    uninstall.setOnClickListener { launchJob(false) }
+    install.setOnClickListener { launchJob(1) }
+    uninstall.setOnClickListener { launchJob(0) }
+    findViewById<View>(R.id.reaExtrasButton).setOnClickListener {
+      if (!ReaInstaller.isInstalled()) toast("Install REA dulu.") else launchJob(2)
+    }
+    findViewById<View>(R.id.reaDoctorButton).setOnClickListener {
+      if (reaBusy) return@setOnClickListener
+      if (!ReaInstaller.isInstalled()) { toast("Install REA dulu."); return@setOnClickListener }
+      reaBusy = true
+      tail.clear(); log.visibility = View.VISIBLE; pushLog("Memeriksa REA, Ghidra, JADX (bridge dinyalakan dulu bila perlu)...")
+      lifecycleScope.launch {
+        withContext(Dispatchers.IO) {
+          runCatching { ReaInstaller.doctor { _, line -> runOnUiThread { pushLog(line) } } }
+        }
+        reaBusy = false
+        refresh()
+      }
+    }
     refresh()
   }
 

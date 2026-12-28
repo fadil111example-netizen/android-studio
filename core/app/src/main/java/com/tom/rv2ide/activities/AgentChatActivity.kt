@@ -497,11 +497,18 @@ class AgentChatActivity : AppCompatActivity() {
   private fun showDeleteSessionDialog(sessions: List<AgentSession>) {
     val labels = sessions.map { it.title }.toTypedArray()
     com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-        .setTitle(R.string.ai_chat_delete_session)
+        .setTitle(getString(R.string.ai_chat_delete_session) + " — pilih sesi")
         .setItems(labels) { _, which ->
-          AgentRuntime.deleteSession(this, sessions[which].id)
-          toast(getString(R.string.ai_chat_session_deleted))
-          if (session?.id == sessions[which].id) startNewSession()
+          com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+              .setTitle(R.string.ai_chat_delete_session)
+              .setMessage("Hapus \"${sessions[which].title}\"? Tidak bisa dibatalkan.")
+              .setPositiveButton("Hapus") { _, _ ->
+                AgentRuntime.deleteSession(this, sessions[which].id)
+                toast(getString(R.string.ai_chat_session_deleted))
+                if (session?.id == sessions[which].id) startNewSession()
+              }
+              .setNegativeButton(android.R.string.cancel, null)
+              .show()
         }
         .setNegativeButton(android.R.string.cancel, null)
         .show()

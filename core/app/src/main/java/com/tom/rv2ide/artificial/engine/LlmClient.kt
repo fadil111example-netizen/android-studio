@@ -74,6 +74,25 @@ object LlmClient {
         // Model reasoning kadang butuh waktu lama sebelum token pertama keluar.
         .readTimeout(10, TimeUnit.MINUTES)
         .callTimeout(12, TimeUnit.MINUTES)
+        .addInterceptor { chain ->
+          // Coba ulang otomatis saat 429/503 (batas permintaan per menit): jeda 3,6,12,24,40 dtk atau Retry-After.
+          var resp = chain.proceed(chain.request())
+          var attempt = 0
+          while ((resp.code == 429 || resp.code == 503) && attempt < 5 && !chain.call().isCanceled()) {
+            val wait =
+                resp.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(1L, 60L)
+                    ?: longArrayOf(3, 6, 12, 24, 40)[attempt]
+            resp.close()
+            var left = wait * 1000
+            while (left > 0 && !chain.call().isCanceled()) {
+              Thread.sleep(250)
+              left -= 250
+            }
+            attempt++
+            resp = chain.proceed(chain.request())
+          }
+          resp
+        }
         .retryOnConnectionFailure(true)
         .build()
   }
@@ -182,7 +201,7 @@ object LlmClient {
         when (kind) {
           LlmException.Kind.AUTH -> "API key ditolak ($code). Periksa kembali kunci di pengaturan AI Agent."
           LlmException.Kind.MODEL_NOT_FOUND -> "Model tidak ditemukan ($code). Ambil ulang daftar model lalu pilih lagi."
-          LlmException.Kind.RATE_LIMIT -> "Terkena rate limit ($code). Tunggu sebentar atau ganti model/penyedia."
+          LlmException.Kind.RATE_LIMIT -> "Penyedia menolak karena batas permintaan ($code) setelah dicoba ulang 5x. Alasan dari server: ${detail.take(240)}"
           LlmException.Kind.QUOTA -> "Kuota/saldo habis ($code). Pilih model gratis atau isi saldo."
           LlmException.Kind.SERVER -> "Server penyedia sedang error ($code). Coba lagi beberapa saat."
           LlmException.Kind.BAD_REQUEST -> "Permintaan ditolak ($code). $detail"
