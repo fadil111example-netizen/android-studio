@@ -1,0 +1,16 @@
+{
+  "id": "craft-anything",
+  "name": "Craft Anything",
+  "version": "1.0.0",
+  "description": "Craft Anything CLI (studi cara kerja website/aplikasi). Dipasang di Ubuntu proot; mode Deep memakai Ghidra dari REA.",
+  "prompt": "Craft Anything: pakai craft_commands untuk melihat daftar tool, craft_run untuk menjalankan subperintah (mis. 'doctor', atau nama tool dari daftar). Opsi --deep memakai Ghidra. Perintah 'rebuild' butuh coding agent berlogin (Claude Code/Copilot CLI) dan TIDAK tersedia di sini. Hanya analisis target milik sendiri atau yang kamu berwenang menelitinya.",
+  "tools": [
+    { "name": "craft_commands", "description": "Daftar semua tool Craft Anything menurut toolset",
+      "command": "acs-distro run -- craft-anything-cli commands", "timeout": 120, "parameters": {} },
+    { "name": "craft_run", "description": "Jalankan craft-anything-cli dengan argumen (dipisah spasi), mis. 'doctor' atau '--deep <subperintah> ...'",
+      "command": "acs-distro run -- bash -c 'set -f; craft-anything-cli $1' _ {{args}}", "timeout": 900,
+      "parameters": { "args": { "type": "string", "description": "Argumen setelah craft-anything-cli", "required": true } } }
+  ],
+  "mcpServers": [],
+  "skills": [ { "name": "studi-target", "steps": "1) craft_run 'doctor' 2) craft_commands 3) craft_run subperintah yang relevan" } ]
+}

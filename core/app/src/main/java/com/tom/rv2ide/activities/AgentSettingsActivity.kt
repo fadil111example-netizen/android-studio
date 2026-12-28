@@ -788,6 +788,7 @@ class AgentSettingsActivity : AppCompatActivity() {
                     when (mode) {
                       1 -> ReaInstaller.install(cb)
                       2 -> ReaInstaller.installExtras(cb)
+                      3 -> ReaInstaller.installCraft(cb)
                       else -> ReaInstaller.uninstall(cb)
                     }
                   }
@@ -806,6 +807,9 @@ class AgentSettingsActivity : AppCompatActivity() {
     uninstall.setOnClickListener { launchJob(0) }
     findViewById<View>(R.id.reaExtrasButton).setOnClickListener {
       if (!ReaInstaller.isInstalled()) toast("Install REA dulu.") else launchJob(2)
+    }
+    findViewById<View>(R.id.reaCraftButton).setOnClickListener {
+      if (!ReaInstaller.isInstalled()) toast("Install REA dulu.") else launchJob(3)
     }
     findViewById<View>(R.id.reaDoctorButton).setOnClickListener {
       if (reaBusy) return@setOnClickListener

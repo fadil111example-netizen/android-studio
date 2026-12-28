@@ -108,6 +108,8 @@ object ReaInstaller {
     }
   }
 
+  fun installCraft(onLine: (Int?, String) -> Unit): Int = run("acs-plugin install craft-anything", onLine)
+
   fun installExtras(onLine: (Int?, String) -> Unit): Int = run("acs-plugin install rea-extras", onLine)
 
   /** Diagnosa lengkap REA/Ghidra/JADX dari Nexus Bridge (dijalankan setelah bridge hidup). */
