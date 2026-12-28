@@ -532,6 +532,22 @@
             android:text="@string/ai_rea_craft" />
 
           <com.google.android.material.button.MaterialButton
+            android:id="@+id/reaCleanButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ai_rea_clean" />
+
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/reaRemoveUbuntuButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ai_rea_remove_ubuntu" />
+
+          <com.google.android.material.button.MaterialButton
             android:id="@+id/reaTestButton"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"

@@ -35,6 +35,8 @@ mkshim() { # mkshim NAME [TARGET-CMD]
 exec "$DISTRO" run --cwd "\$PWD" -- $t "\$@"
 SH
   chmod 755 "$SHIMS/$n"
+  # Gradle/Exec tidak membaca profil shell: tautkan python/pip ke $PREFIX/bin agar `python3` ditemukan saat build.
+  case "$n" in python|python3|pip|pip3) [ -e "$PREFIX/bin/$n" ] || ln -sf "$SHIMS/$n" "$PREFIX/bin/$n" ;; esac
 }
 
 native_ver() { # versi native (tanpa shim)

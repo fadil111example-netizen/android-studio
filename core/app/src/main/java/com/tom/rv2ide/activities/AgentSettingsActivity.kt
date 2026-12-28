@@ -789,6 +789,8 @@ class AgentSettingsActivity : AppCompatActivity() {
                       1 -> ReaInstaller.install(cb)
                       2 -> ReaInstaller.installExtras(cb)
                       3 -> ReaInstaller.installCraft(cb)
+                      4 -> ReaInstaller.cleanup(cb)
+                      5 -> ReaInstaller.removeUbuntu(cb)
                       else -> ReaInstaller.uninstall(cb)
                     }
                   }
@@ -807,6 +809,15 @@ class AgentSettingsActivity : AppCompatActivity() {
     uninstall.setOnClickListener { launchJob(0) }
     findViewById<View>(R.id.reaExtrasButton).setOnClickListener {
       if (!ReaInstaller.isInstalled()) toast("Install REA dulu.") else launchJob(2)
+    }
+    findViewById<View>(R.id.reaCleanButton).setOnClickListener { launchJob(4) }
+    findViewById<View>(R.id.reaRemoveUbuntuButton).setOnClickListener {
+      com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+          .setTitle("Hapus Ubuntu?")
+          .setMessage("Semua yang ada di Ubuntu ikut terhapus: REA, Ghidra, JADX, Node/Python (shim), Craft Anything, alat tambahan. SDK, JDK, NDK, dan proyekmu TIDAK terhapus. Bisa dipasang lagi kapan saja.")
+          .setPositiveButton("Hapus") { _, _ -> launchJob(5) }
+          .setNegativeButton(android.R.string.cancel, null)
+          .show()
     }
     findViewById<View>(R.id.reaCraftButton).setOnClickListener {
       if (!ReaInstaller.isInstalled()) toast("Install REA dulu.") else launchJob(3)

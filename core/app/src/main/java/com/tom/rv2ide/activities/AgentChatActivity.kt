@@ -476,11 +476,24 @@ class AgentChatActivity : AppCompatActivity() {
       "${s.title} · $whenText"
     }.toTypedArray()
 
-    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-        .setTitle(R.string.ai_chat_sessions)
-        .setItems(labels) { _, which ->
-          val picked = sessions[which]
-          AgentRuntime.loadSession(this, picked.id)?.let {
+    val dp = resources.displayMetrics.density
+    val list = android.widget.LinearLayout(this).apply {
+      orientation = android.widget.LinearLayout.VERTICAL
+      setPadding((20 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
+    }
+    var dlg: androidx.appcompat.app.AlertDialog? = null
+    sessions.forEachIndexed { i, s ->
+      val row = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+      }
+      val label = TextView(this).apply {
+        text = labels[i]
+        textSize = 16f
+        setPadding(0, (14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt())
+        layoutParams = android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        setOnClickListener {
+          AgentRuntime.loadSession(this@AgentChatActivity, s.id)?.let {
             session = it
             liveText.clear()
             liveReasoning.clear()
@@ -488,10 +501,38 @@ class AgentChatActivity : AppCompatActivity() {
             updateEmptyState()
             updateHeader()
           }
+          dlg?.dismiss()
         }
-        .setNeutralButton(R.string.ai_chat_delete_session) { _, _ -> showDeleteSessionDialog(sessions) }
-        .setNegativeButton(android.R.string.cancel, null)
-        .show()
+      }
+      val del = ImageButton(this).apply {
+        setImageResource(android.R.drawable.ic_menu_delete)
+        background = null
+        contentDescription = getString(R.string.ai_chat_delete_session)
+        setOnClickListener {
+          com.google.android.material.dialog.MaterialAlertDialogBuilder(this@AgentChatActivity)
+              .setTitle(R.string.ai_chat_delete_session)
+              .setMessage("Hapus \"${s.title}\"? Tidak bisa dibatalkan.")
+              .setPositiveButton("Hapus") { _, _ ->
+                AgentRuntime.deleteSession(this@AgentChatActivity, s.id)
+                toast(getString(R.string.ai_chat_session_deleted))
+                if (session?.id == s.id) startNewSession()
+                list.removeView(row)
+                if (list.childCount == 0) dlg?.dismiss()
+              }
+              .setNegativeButton(android.R.string.cancel, null)
+              .show()
+        }
+      }
+      row.addView(label)
+      row.addView(del)
+      list.addView(row)
+    }
+    dlg =
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ai_chat_sessions)
+            .setView(android.widget.ScrollView(this).apply { addView(list) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
   }
 
   private fun showDeleteSessionDialog(sessions: List<AgentSession>) {

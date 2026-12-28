@@ -110,6 +110,16 @@ object ReaInstaller {
 
   fun installCraft(onLine: (Int?, String) -> Unit): Int = run("acs-plugin install craft-anything", onLine)
 
+  fun cleanup(onLine: (Int?, String) -> Unit): Int =
+      run("bash \"\$HOME/.acs/plugin-catalog/rea-bridge/cleanup.sh\"", onLine)
+
+  fun removeUbuntu(onLine: (Int?, String) -> Unit): Int {
+    stopBridge()
+    return run("bash \"\$HOME/.acs/plugin-catalog/rea-bridge/remove-ubuntu.sh\"", onLine).also {
+      ReaBridge.invalidate()
+    }
+  }
+
   fun installExtras(onLine: (Int?, String) -> Unit): Int = run("acs-plugin install rea-extras", onLine)
 
   /** Diagnosa lengkap REA/Ghidra/JADX dari Nexus Bridge (dijalankan setelah bridge hidup). */
