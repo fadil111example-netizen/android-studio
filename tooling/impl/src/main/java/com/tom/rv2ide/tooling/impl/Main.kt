@@ -176,6 +176,21 @@ object Main {
           "-Djava.net.useSystemProxies=false",
       )
     }
+    // PATH untuk daemon Gradle: tanpa ini task Exec (python3, git, openssl, dll) tidak menemukan perintahnya.
+    // Urutan: tool native aplikasi dulu, PATH bawaan, lalu shim runtime (python/node/go di Ubuntu).
+    run {
+      val home = System.getenv("HOME")
+      val sysroot = System.getenv("SYSROOT") ?: System.getenv("PREFIX")
+      val parts = mutableListOf<String>()
+      if (!sysroot.isNullOrBlank()) parts += "$sysroot/bin"
+      System.getenv("PATH")?.takeIf { it.isNotBlank() }?.let { parts += it.split(":") }
+      if (!home.isNullOrBlank()) parts += "$home/.acs/shims"
+      parts += "/system/bin"
+      env["PATH"] = parts.filter { it.isNotBlank() }.distinct().joinToString(":")
+      if (!home.isNullOrBlank() && !env.containsKey("HOME")) env["HOME"] = home
+      val prefix = System.getenv("PREFIX") ?: sysroot
+      if (!prefix.isNullOrBlank() && !env.containsKey("PREFIX")) env["PREFIX"] = prefix
+    }
     launcher.setEnvironmentVariables(env)
 
     // launcher.addArguments("--no-daemon")
