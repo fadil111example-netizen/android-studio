@@ -121,11 +121,19 @@ object McpClient {
         .build()
   }
 
+  /** Untuk analisis berat (Ghidra/REA): sampai 10 menit per panggilan. */
+  private val httpLong: OkHttpClient by lazy {
+    http.newBuilder()
+        .readTimeout(10, TimeUnit.MINUTES)
+        .callTimeout(12, TimeUnit.MINUTES)
+        .build()
+  }
+
   private val JSON = "application/json; charset=utf-8".toMediaType()
 
   private var nextId = 1
 
-  private fun rpc(server: McpServer, method: String, params: JSONObject?, sessionId: String?): JSONObject {
+  private fun rpc(server: McpServer, method: String, params: JSONObject?, sessionId: String?, long: Boolean = false): JSONObject {
     val body =
         JSONObject()
             .put("jsonrpc", "2.0")
@@ -141,7 +149,7 @@ object McpClient {
           if (!sessionId.isNullOrBlank()) header("Mcp-Session-Id", sessionId)
         }
 
-    http.newCall(builder.build()).execute().use { resp ->
+    (if (long) httpLong else http).newCall(builder.build()).execute().use { resp ->
       val text = resp.body?.string().orEmpty()
       if (!resp.isSuccessful) {
         throw IllegalStateException("HTTP ${resp.code}: ${text.take(300)}")
@@ -252,13 +260,14 @@ object McpClient {
   }
 
   /** Panggil tool dari server tertentu. Mengembalikan teks hasil. */
-  fun call(server: McpServer, toolName: String, args: JSONObject): String {
+  fun call(server: McpServer, toolName: String, args: JSONObject, long: Boolean = false): String {
     val result =
         rpc(
             server,
             "tools/call",
             JSONObject().put("name", toolName).put("arguments", args),
             null,
+            long,
         )
     val content = result.optJSONArray("content")
     if (content != null && content.length() > 0) {

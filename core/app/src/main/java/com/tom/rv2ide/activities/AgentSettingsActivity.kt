@@ -730,6 +730,13 @@ class AgentSettingsActivity : AppCompatActivity() {
     val bar = findViewById<android.widget.ProgressBar>(R.id.reaProgress)
     val log = findViewById<android.widget.TextView>(R.id.reaLog)
 
+    val tail = ArrayDeque<String>()
+    fun pushLog(t: String) {
+      tail.addLast(t.take(300))
+      while (tail.size > 14) tail.removeFirst()
+      log.text = tail.joinToString("\n")
+    }
+
     fun refresh() {
       val installed = ReaInstaller.isInstalled()
       sw.setOnCheckedChangeListener(null)
@@ -761,6 +768,7 @@ class AgentSettingsActivity : AppCompatActivity() {
       reaBusy = true
       bar.progress = 0
       bar.visibility = View.VISIBLE
+      tail.clear()
       log.text = ""
       log.visibility = View.VISIBLE
       refresh()
@@ -774,8 +782,7 @@ class AgentSettingsActivity : AppCompatActivity() {
                           bar.progress = pct
                           status.text = line
                         }
-                        log.append((if (pct != null) "▶ " else "") + line + "\n")
-                        if (log.length() > 6000) log.text = log.text.takeLast(4000)
+                        pushLog((if (pct != null) "▶ " else "") + line)
                       }
                     }
                     if (doInstall) ReaInstaller.install(cb) else ReaInstaller.uninstall(cb)
@@ -787,7 +794,7 @@ class AgentSettingsActivity : AppCompatActivity() {
         if (doInstall && code == 0) ReaInstaller.setEnabled(true)
         bar.progress = if (code == 0) 100 else bar.progress
         refresh()
-        log.append((if (code == 0) getString(R.string.ai_rea_done) else getString(R.string.ai_rea_failed, code)) + "\n")
+        pushLog(if (code == 0) getString(R.string.ai_rea_done) else getString(R.string.ai_rea_failed, code))
       }
     }
 

@@ -502,7 +502,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:fontFamily="monospace"
-            android:maxLines="12"
+            android:maxLines="16"
             android:textSize="11sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />

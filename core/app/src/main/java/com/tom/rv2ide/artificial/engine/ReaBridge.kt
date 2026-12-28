@@ -182,6 +182,15 @@ object ReaBridge {
       if (remoteChecked && (remoteCache != null || System.currentTimeMillis() - lastFailureAt < 30_000L)) {
         return remoteCache ?: emptyList()
       }
+      if (ReaInstaller.isEnabled()) {
+        val viaBridge =
+            runCatching { if (ReaInstaller.ensureBridge()) McpClient.listTools(bridgeServer) else null }
+                .getOrNull()
+        remoteCache = viaBridge?.map { it.copy(serverId = "rea") }
+        if (viaBridge == null) lastFailureAt = System.currentTimeMillis()
+        remoteChecked = true
+        return remoteCache ?: emptyList()
+      }
       val server = McpStdioBridge.find("rea")
       if (server == null) {
         remoteChecked = true
@@ -259,7 +268,19 @@ object ReaBridge {
     }
   }
 
+  private val bridgeServer = McpServer("rea", "REA", ReaInstaller.BRIDGE_URL)
+
   private fun routeRemote(name: String, args: JSONObject, root: File?): String {
+    if (ReaInstaller.isEnabled()) {
+      if (!ReaInstaller.ensureBridge()) {
+        return "ERROR: Nexus Bridge (Ubuntu proot) belum berjalan. Log: ${ReaInstaller.bridgeLog().absolutePath}"
+      }
+      return try {
+        McpClient.call(bridgeServer, name, args, true)
+      } catch (e: Throwable) {
+        "ERROR REA ($name): ${e.message}"
+      }
+    }
     val server =
         McpStdioBridge.find("rea")
             ?: return "ERROR: server REA tidak tersedia. " + hint()
